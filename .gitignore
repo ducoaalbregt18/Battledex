@@ -1,0 +1,8 @@
+# Secrets: API keys live here, never commit them
+.env*
+
+# Vercel CLI local project link
+.vercel
+
+# Dependencies
+node_modules
