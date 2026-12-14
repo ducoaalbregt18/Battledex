@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+  <rect width="256" height="256" fill="#23263a"/>
+  <!-- simple fighter silhouette -->
+  <circle cx="128" cy="92" r="36" fill="#3a3f5c"/>
+  <path d="M60 230c0-48 30-86 68-86s68 38 68 86z" fill="#3a3f5c"/>
+  <text x="128" y="106" font-family="system-ui, sans-serif" font-size="40" font-weight="700"
+        fill="#8b90b0" text-anchor="middle">?</text>
+</svg>

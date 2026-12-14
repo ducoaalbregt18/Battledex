@@ -14,8 +14,8 @@ Stages 0–10 are the MVP. Stage 11 is the optional re-fight feature. Stage 12 i
 
 - [ ] Create or confirm accounts: Anthropic (API key), OpenAI (API key), Vercel (needed by `vercel dev`, even when running locally).
 - [ ] Set spending limits in the Anthropic and OpenAI dashboards (the zero-code safety net from the brief).
-- [ ] Install Node.js and the Vercel CLI (`npm i -g vercel`).
-- [ ] `git init` the project and add a `.gitignore` that covers `.env*`, `.vercel` and `node_modules`.
+- [x] Install Node.js and the Vercel CLI (`npm i -g vercel`).
+- [x] `git init` the project and add a `.gitignore` that covers `.env*`, `.vercel` and `node_modules`.
 - [ ] Create `.env.local` with `ANTHROPIC_API_KEY` and `OPENAI_API_KEY`. Never commit this file.
 
 **Done when:** `vercel --version` works, the repo has its first commit, and `.env.local` is ignored by git.
@@ -26,16 +26,16 @@ Stages 0–10 are the MVP. Stage 11 is the optional re-fight feature. Stage 12 i
 
 **Goal:** Build the page as four separate views on one page, with fake content, so the UI exists before anything talks to a server. Only one view is ever visible at a time. The views are never stacked on the same screen.
 
-- [ ] `index.html`, `style.css`, `app.js` in the project root (or a `public/` folder).
-- [ ] Four view sections in `index.html`, each its own element (e.g. `<section id="view-form">`):
-  - [ ] **Input form view:** two text inputs (Fighter A, Fighter B) and a Fight button.
-  - [ ] **Loading view:** a "Fighting..." indicator.
-  - [ ] **Result view:** two fighter cards (name + art slot) and a verdict box, filled with hardcoded fake text and a placeholder image. Includes a "Fight again" button.
-  - [ ] **Error view:** a message area with fake error text and a "Try again" button.
-- [ ] Toggle views only through the `hidden` attribute. Loading, result and error start with `hidden` in the HTML, so only the input form is visible for now.
-- [ ] Write a small `showView(name)` helper in `app.js` that sets `hidden` on every view except the one named. Later stages use it for every view switch.
-- [ ] Make sure the CSS never overrides `hidden` (e.g. a `display: flex` on a view section). Add `[hidden] { display: none !important; }` to be safe.
-- [ ] Basic input checks on the form: both fields filled, a sensible max length (e.g. 40 chars), trimmed whitespace. Show check messages inside the form view.
+- [x] `index.html`, `style.css`, `app.js` in the project root (or a `public/` folder).
+- [x] Four view sections in `index.html`, each its own element (e.g. `<section id="view-form">`):
+  - [x] **Input form view:** two text inputs (Fighter A, Fighter B) and a Fight button.
+  - [x] **Loading view:** a "Fighting..." indicator.
+  - [x] **Result view:** two fighter cards (name + art slot) and a verdict box, filled with hardcoded fake text and a placeholder image. Includes a "Fight again" button.
+  - [x] **Error view:** a message area with fake error text and a "Try again" button.
+- [x] Toggle views only through the `hidden` attribute. Loading, result and error start with `hidden` in the HTML, so only the input form is visible for now.
+- [x] Write a small `showView(name)` helper in `app.js` that sets `hidden` on every view except the one named. Later stages use it for every view switch.
+- [x] Make sure the CSS never overrides `hidden` (e.g. a `display: flex` on a view section). Add `[hidden] { display: none !important; }` to be safe.
+- [x] Basic input checks on the form: both fields filled, a sensible max length (e.g. 40 chars), trimmed whitespace. Show check messages inside the form view.
 
 **Done when:** opening the page locally shows only the input form, and calling `showView('loading')`, `showView('result')`, `showView('error')` and `showView('form')` from the browser console shows each view on its own with its fake content.
 

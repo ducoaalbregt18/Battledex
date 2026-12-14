@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Battleground</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <header class="site-header">
+    <h1 class="logo">Battleground</h1>
+    <p class="tagline">Two fighters enter. One verdict leaves.</p>
+  </header>
+
+  <main>
+    <!-- View 1: input form (the only view visible on load) -->
+    <section id="view-form" class="view" aria-labelledby="form-heading">
+      <h2 id="form-heading" class="view-heading" tabindex="-1">Choose your fighters</h2>
+
+      <form id="fight-form" novalidate>
+        <div class="matchup">
+          <div class="field field-a">
+            <label for="fighter-a">Fighter A</label>
+            <input id="fighter-a" name="fighterA" type="text" autocomplete="off"
+                   placeholder="e.g. Captain Thunderbeard">
+          </div>
+
+          <span class="vs" aria-hidden="true">VS</span>
+
+          <div class="field field-b">
+            <label for="fighter-b">Fighter B</label>
+            <input id="fighter-b" name="fighterB" type="text" autocomplete="off"
+                   placeholder="e.g. The Velvet Kraken">
+          </div>
+        </div>
+
+        <p id="form-error" class="form-error" role="alert"></p>
+
+        <button type="submit" class="btn btn-primary">Fight!</button>
+      </form>
+    </section>
+
+    <!-- View 2: loading -->
+    <section id="view-loading" class="view" aria-labelledby="loading-heading" hidden>
+      <div class="loading" role="status">
+        <div class="spinner" aria-hidden="true"></div>
+        <h2 id="loading-heading" class="view-heading" tabindex="-1">Fighting...</h2>
+        <p class="muted">The judges are watching closely.</p>
+      </div>
+    </section>
+
+    <!-- View 3: result (fake content for now) -->
+    <section id="view-result" class="view" aria-labelledby="result-heading" hidden>
+      <h2 id="result-heading" class="view-heading" tabindex="-1">The verdict</h2>
+
+      <div class="matchup">
+        <article id="card-a" class="fighter-card card-a is-winner">
+          <img id="art-a" class="fighter-art" src="img/placeholder.svg" alt="Art for Captain Thunderbeard" width="256" height="256">
+          <h3 id="name-a" class="fighter-name">Captain Thunderbeard</h3>
+          <span class="winner-badge">Winner</span>
+        </article>
+
+        <span class="vs" aria-hidden="true">VS</span>
+
+        <article id="card-b" class="fighter-card card-b">
+          <img id="art-b" class="fighter-art" src="img/placeholder.svg" alt="Art for The Velvet Kraken" width="256" height="256">
+          <h3 id="name-b" class="fighter-name">The Velvet Kraken</h3>
+          <span class="winner-badge">Winner</span>
+        </article>
+      </div>
+
+      <div class="verdict-box">
+        <p class="verdict-winner"><strong id="verdict-winner-name">Captain Thunderbeard</strong> wins!</p>
+        <p id="verdict-explanation" class="verdict-explanation">
+          The Velvet Kraken had reach and an unsettling amount of charm, but Captain
+          Thunderbeard summoned a storm mid-fight and the Kraken's velvet does not
+          handle rain well. A soggy, decisive victory.
+        </p>
+      </div>
+
+      <button type="button" id="fight-again" class="btn btn-primary">Fight again</button>
+    </section>
+
+    <!-- View 4: error (fake content for now) -->
+    <section id="view-error" class="view" aria-labelledby="error-heading" hidden>
+      <div class="error-box">
+        <h2 id="error-heading" class="view-heading" tabindex="-1">The fight was called off</h2>
+        <p id="error-message">Something went wrong while judging this fight. Please try again.</p>
+      </div>
+
+      <button type="button" id="try-again" class="btn btn-primary">Try again</button>
+    </section>
+  </main>
+</body>
+</html>
