@@ -2,7 +2,7 @@
 // Stage 1: static views and input checks only. No server calls yet.
 
 const MAX_NAME_LENGTH = 40;
-const FAKE_FIGHT_MS = 1200; // fake fight duration, removed in Stage 4
+const FAKE_FIGHT_MS = 1200; // fake fight duration, removed in Stage 5
 
 // ---------- Views ----------
 
@@ -75,9 +75,21 @@ form.addEventListener('submit', (event) => {
   const errorB = checkName(fighterB, 'Fighter B');
   if (errorB) return showFormError(errorB, inputB);
 
-  // Fake fight: show the loading view, then the result view filled with the
-  // typed names. Fighter A always wins. Stage 4 replaces the setTimeout with
-  // the real POST to /api/fight, ending in showView('result') or showView('error').
+  runFight(fighterA, fighterB);
+});
+
+// ---------- Fight flow ----------
+
+/**
+ * Run one fight: form → loading → result or error.
+ * This is the single entry point for a fight. It ends in fillResult() plus
+ * showView('result'), or in showError().
+ *
+ * Fake fight for now: Fighter A always wins. Stage 5 swaps only the setTimeout
+ * for the real fetch('/api/fight'), without changing the view logic or the
+ * fillResult()/showError() contracts.
+ */
+function runFight(fighterA, fighterB) {
   showView('loading');
   setTimeout(() => {
     fillResult({
@@ -88,9 +100,9 @@ form.addEventListener('submit', (event) => {
     });
     showView('result');
   }, FAKE_FIGHT_MS);
-});
+}
 
-// ---------- Result view ----------
+// ---------- Result and error views ----------
 
 /**
  * Fill the result view. winner is 'A' or 'B'.
@@ -110,6 +122,15 @@ function fillResult({ fighterA, fighterB, winner, explanation }) {
 
   document.getElementById('verdict-winner-name').textContent = winnerName;
   document.getElementById('verdict-explanation').textContent = explanation;
+}
+
+/**
+ * Show the error view with a readable message.
+ * Uses textContent only, so the message can never be read as HTML.
+ */
+function showError(message) {
+  document.getElementById('error-message').textContent = message;
+  showView('error');
 }
 
 // Both buttons go back to the form. The typed names stay in the inputs.
