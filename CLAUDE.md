@@ -11,7 +11,7 @@ Battleground is a learning project: type two fighter names, get an AI verdict on
 - `project-brief.md`: the product decisions (the "why").
 - `project-build.md`: the staged build plan (the "what next"). Work goes stage by stage. Each stage has checkboxes and a "Done when" check. Tick boxes when a stage's work is done, and keep the brief and plan consistent with each other when either changes.
 - Code comments refer to stage numbers in the plan (e.g. "Stage 5 replaces the setTimeout"). If stages are renumbered, update those comments too.
-- Each stage is developed on its own branch (e.g. `stage-1-static-ui`).
+- Work and commit directly on `main`. Don't create branches.
 
 ## Commands
 
