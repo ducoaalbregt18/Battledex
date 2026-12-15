@@ -2,7 +2,7 @@
 // Stage 1: static views and input checks only. No server calls yet.
 
 const MAX_NAME_LENGTH = 40;
-const FAKE_FIGHT_MS = 1200; // fake fight duration, removed in Stage 5
+const FAKE_FIGHT_MS = 1200; // fake fight duration, removed in Stage 3
 
 // ---------- Views ----------
 
@@ -85,7 +85,7 @@ form.addEventListener('submit', (event) => {
  * This is the single entry point for a fight. It ends in fillResult() plus
  * showView('result'), or in showError().
  *
- * Fake fight for now: Fighter A always wins. Stage 5 swaps only the setTimeout
+ * Fake fight for now: Fighter A always wins. Stage 3 swaps only the setTimeout
  * for the real fetch('/api/fight'), without changing the view logic or the
  * fillResult()/showError() contracts.
  */

@@ -1,6 +1,6 @@
 // Battleground - the judge's system prompt and user message builder.
 // Shared module, not an endpoint: Vercel ignores files under a leading
-// underscore folder. Imported by api/fight.js (Stage 4).
+// underscore folder. Imported by api/fight.js (Stage 3).
 
 export const SYSTEM_PROMPT = `You are the judge of Battleground, a game where players type in two fighters and you decide who would win a fight between them.
 

@@ -10,7 +10,7 @@ Battleground is a learning project: type two fighter names, get an AI verdict on
 
 - `project-brief.md`: the product decisions (the "why").
 - `project-build.md`: the staged build plan (the "what next"). Work goes stage by stage. Each stage has checkboxes and a "Done when" check. Tick boxes when a stage's work is done, and keep the brief and plan consistent with each other when either changes.
-- Code comments refer to stage numbers in the plan (e.g. "Stage 5 replaces the setTimeout"). If stages are renumbered, update those comments too.
+- Code comments refer to stage numbers in the plan (e.g. "Stage 3 replaces the setTimeout"). If stages are renumbered, update those comments too.
 - Work and commit directly on `main`. Don't create branches.
 
 ## Commands
@@ -19,7 +19,7 @@ Battleground is a learning project: type two fighter names, get an AI verdict on
 - Everything is built and tested locally. Don't deploy (`vercel deploy` / `vercel --prod`) unless asked.
 - There is no build, lint or test tooling. Test modules directly with Node, e.g.:
   `node --input-type=module -e "import { buildUserMessage } from './api/_lib/system-prompt.js'; console.log(buildUserMessage('a', 'b'))"`
-- `api/` code uses ES modules (`export`/`import`). There's no `package.json` until zod is installed in Stage 4.
+- `api/` code uses ES modules (`export`/`import`). There's no `package.json` until zod is installed in Stage 3.
 
 ## Architecture
 
@@ -29,7 +29,7 @@ Battleground is a learning project: type two fighter names, get an AI verdict on
 - `fillResult({ fighterA, fighterB, winner, explanation })` fills the result view (`winner` is `"A"` or `"B"`).
 - `showError(message)` puts a readable message in the error view and shows it.
 
-Stage 5 only swaps the fake `setTimeout` in `runFight` for a real `fetch('/api/fight')`. It must not change the view logic or these two contracts.
+Stage 3 only swaps the fake `setTimeout` in `runFight` for a real `fetch('/api/fight')`. It must not change the view logic or these two contracts.
 
 **Backend (`api/`):** one function, `api/fight.js` (planned), runs a whole fight from one browser request:
 - the Claude verdict and both OpenAI images run in parallel with `Promise.allSettled`, so one failure never cancels the others;
