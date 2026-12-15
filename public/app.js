@@ -28,6 +28,49 @@ function showView(name) {
   // users land on the content that just appeared.
   const heading = document.querySelector(`#view-${name} .view-heading`);
   if (heading) heading.focus();
+
+  if (name === 'loading') startLoadingMessages();
+  else stopLoadingMessages();
+}
+
+// ---------- Rotating loading messages ----------
+
+const LOADING_MESSAGES = [
+  'Sharpening claws...',
+  'Consulting the ancient scrolls...',
+  'Polishing the arena floor...',
+  'Warming up the crowd...',
+  'Taping up the fighters\' knuckles...',
+  'Ringing the opening bell...',
+  'Bribing the referee...',
+  'Stretching before the big brawl...',
+  'Dusting off the championship belt...',
+  'The judges are watching closely...',
+  'Rolling out the red carpet... and the first aid kit...',
+  'Testing the microphone. One, two, FIGHT...',
+  'Hyping up the crowd to a dangerous level...',
+  'Sweeping yesterday\'s loser off the floor...',
+  'Asking the dragon to please stop setting things on fire...',
+  'The judge is pretending to read the rulebook...',
+];
+const LOADING_INTERVAL_MS = 2500;
+let loadingTimer = null;
+
+function startLoadingMessages() {
+  stopLoadingMessages();
+  const el = document.getElementById('loading-message');
+  // Start at a random phrase, then step through the list in order.
+  let i = Math.floor(Math.random() * LOADING_MESSAGES.length);
+  el.textContent = LOADING_MESSAGES[i];
+  loadingTimer = setInterval(() => {
+    i = (i + 1) % LOADING_MESSAGES.length;
+    el.textContent = LOADING_MESSAGES[i];
+  }, LOADING_INTERVAL_MS);
+}
+
+function stopLoadingMessages() {
+  clearInterval(loadingTimer);
+  loadingTimer = null;
 }
 
 // ---------- Input checks ----------
@@ -41,9 +84,9 @@ const formError = document.getElementById('form-error');
  * Check one fighter name. Returns an error message, or null if the name is fine.
  */
 function checkName(name, label) {
-  if (name === '') return `Enter a name for ${label}.`;
+  if (name === '') return `${label} is stepping into the ring with no name! Give them one.`;
   if (name.length > MAX_NAME_LENGTH) {
-    return `${label}'s name is too long (max ${MAX_NAME_LENGTH} characters).`;
+    return `${label}'s name is too long for the announcer! Keep it under ${MAX_NAME_LENGTH} characters.`;
   }
   return null;
 }
@@ -106,19 +149,19 @@ async function runFight(fighterA, fighterB) {
     });
     data = await response.json().catch(() => null);
   } catch {
-    return showError('Could not reach the arena. Check your connection and try again.');
+    return showError('The arena doors won\'t open! Check your connection and try again.');
   }
 
   if (response.status === 429) {
-    return showError('Slow down! Too many fights. Try again in a minute.');
+    return showError('Whoa, champ! The crowd needs a breather after all those fights. Come back in a minute.');
   }
   if (!response.ok) {
-    return showError(data?.error || 'Something went wrong with this fight. Please try again.');
+    return showError(data?.error || 'Something went sideways in the ring! Give it another go.');
   }
 
   // Anything that isn't the combined { verdict, fighterA, fighterB } shape is a whole failure.
   if (!data || typeof data !== 'object' || !('verdict' in data)) {
-    return showError('The arena sent back something unreadable. Please try again.');
+    return showError('The announcer mumbled into the mic and nobody caught a word. Try again!');
   }
 
   const verdict = data.verdict;
@@ -167,7 +210,7 @@ function fillResult({ fighterA, fighterB, winner, explanation, artA, artB }) {
   document.getElementById('verdict-winner-name').textContent = winner === 'A' ? fighterA : fighterB;
   document.getElementById('verdict-explanation').textContent = hasWinner
     ? explanation
-    : "The judges couldn't reach a verdict this time. Fight again to get a ruling.";
+    : "The judges threw their scorecards in the air and walked off! Fight again to get a ruling.";
 }
 
 /**
@@ -190,8 +233,8 @@ function setArt(side, name, art) {
   img.src = PLACEHOLDER_ART;
   img.alt = `Placeholder art for ${name}`;
 
-  if (art && art.error === 'refused') note.textContent = 'Art blocked by the content filter';
-  else if (art) note.textContent = 'Art unavailable'; // failed, or an image we can't use
+  if (art && art.error === 'refused') note.textContent = 'The art police pulled this portrait from the wall';
+  else if (art) note.textContent = 'The artist missed the bell. No portrait this time'; // failed, or an image we can't use
   else note.textContent = '';
   note.hidden = note.textContent === '';
   return false;
@@ -219,23 +262,53 @@ function resetSaveControls(side, hasArt) {
   document.getElementById(`save-note-${side}`).textContent = '';
 }
 
+const THUMB_SIZE = 256;
+const THUMB_QUALITY = 0.7;
+
+/** Shrink a data-URL image to ~256px and re-encode as WebP (JPEG fallback). */
+function compressImage(src) {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.onload = () => {
+      const scale = Math.min(1, THUMB_SIZE / Math.max(img.naturalWidth, img.naturalHeight));
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.max(1, Math.round(img.naturalWidth * scale));
+      canvas.height = Math.max(1, Math.round(img.naturalHeight * scale));
+      canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+      let out = canvas.toDataURL('image/webp', THUMB_QUALITY);
+      if (!out.startsWith('data:image/webp')) out = canvas.toDataURL('image/jpeg', THUMB_QUALITY);
+      resolve(out);
+    };
+    img.onerror = () => reject(new Error('image load failed'));
+    img.src = src;
+  });
+}
+
 /** Save the fighter on one result card. Stores only { id, label, image }. */
-function saveFighter(side) {
+async function saveFighter(side) {
   const button = document.getElementById(`save-${side}`);
   const note = document.getElementById(`save-note-${side}`);
   const label = document.getElementById(`name-${side}`).textContent;
-  const image = document.getElementById(`art-${side}`).src;
+  const fullImage = document.getElementById(`art-${side}`).src;
 
-  if (!BattleDexStorage.IMAGE_DATA_URL.test(image)) return; // never save placeholder art
+  if (!BattleDexStorage.IMAGE_DATA_URL.test(fullImage)) return; // never save placeholder art
+
+  let image;
+  try {
+    image = await compressImage(fullImage);
+  } catch {
+    note.textContent = "The BattleDex fumbled the card! Couldn't save this one.";
+    return;
+  }
 
   const fighters = BattleDexStorage.load();
   const existing = fighters.findIndex((f) => f.label.toLowerCase() === label.toLowerCase());
   const entry = { id: BattleDexStorage.newId(), label, image };
 
   if (existing !== -1) {
-    const replace = window.confirm(`"${fighters[existing].label}" is already in your BattleDex. Replace it?`);
+    const replace = window.confirm(`"${fighters[existing].label}" already has a spot in your BattleDex. Replace the old card?`);
     if (!replace) {
-      note.textContent = 'Skipped. Already in your BattleDex.';
+      note.textContent = 'Fine, the old card stays! Already in your BattleDex.';
       return;
     }
     fighters[existing] = entry;
@@ -245,11 +318,11 @@ function saveFighter(side) {
 
   const result = BattleDexStorage.store(fighters);
   if (result === 'full') {
-    note.textContent = 'BattleDex is full. Delete a fighter to make room.';
+    note.textContent = 'The BattleDex is packed to the rafters! Delete a fighter to make room.';
   } else if (result === 'error') {
-    note.textContent = "Couldn't save to the BattleDex.";
+    note.textContent = "The BattleDex fumbled the card! Couldn't save this one.";
   } else {
-    note.textContent = 'Saved to your BattleDex!';
+    note.textContent = 'Signed, sealed and in your BattleDex!';
     button.disabled = true;
     button.textContent = 'Saved';
   }

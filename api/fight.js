@@ -107,10 +107,10 @@ function allowFight(ip) {
 
 /** Returns an error message, or null if the name is fine. */
 function checkName(value, label) {
-  if (typeof value !== 'string') return `${label} must be a string.`;
+  if (typeof value !== 'string') return `${label} needs a real name, not whatever that was!`;
   const name = value.trim();
-  if (name === '') return `${label} is missing.`;
-  if (name.length > MAX_NAME_LENGTH) return `${label} is too long (max ${MAX_NAME_LENGTH} characters).`;
+  if (name === '') return `${label} is stepping into the ring with no name! Give them one.`;
+  if (name.length > MAX_NAME_LENGTH) return `${label}'s name is too long for the announcer! Keep it under ${MAX_NAME_LENGTH} characters.`;
   return null;
 }
 
@@ -183,7 +183,9 @@ function buildArtPrompt(name) {
   const safeName = name.replace(/["<>\r\n]/g, ' ').replace(/\s+/g, ' ').trim();
   return (
     `Character art of an original fighter named: "${safeName}". ` +
-    'It is a single image of one character. If the name describes a group, show the whole group together in that one single image. ' +
+    'Draw exactly what the name describes and nothing else. An animal stays a real animal in its natural animal form, a creature or monster stays that creature, an object stays that object, and only a name that describes a person is drawn as a person. ' +
+    'Never turn an animal, creature or object into a human, a human-like character, or someone wearing armor or a costume of it. ' +
+    'It is a single image of one fighter. If the name describes a group, show the whole group together in that one single image. ' +
     ART_STYLE
   );
 }
@@ -205,6 +207,7 @@ async function generateArt(name) {
         prompt: buildArtPrompt(name),
         n: 1,
         size: IMAGE_SIZE,
+        background: 'opaque',
         quality: IMAGE_QUALITY,
         output_format: IMAGE_FORMAT,
         output_compression: IMAGE_COMPRESSION,
@@ -242,12 +245,12 @@ function artPart(label, settled) {
 export default async function handler(req, res) {
   if (req.method !== 'POST') {
     res.setHeader('Allow', 'POST');
-    return res.status(405).json({ error: 'Use POST.' });
+    return res.status(405).json({ error: 'This arena only takes fights by POST. Nice try!' });
   }
 
   // Rate limit first, before anything that costs money.
   if (!allowFight(getClientIp(req))) {
-    return res.status(429).json({ error: 'Too many fights. Try again in a minute.' });
+    return res.status(429).json({ error: 'Whoa, champ! The crowd needs a breather after all those fights. Come back in a minute.' });
   }
 
   const body = req.body && typeof req.body === 'object' ? req.body : {};
@@ -273,7 +276,7 @@ export default async function handler(req, res) {
     if (err instanceof VerdictError) console.error('[fight] bad verdict:', err.message);
     else if (err instanceof Anthropic.APIError) console.error('[fight] Claude API error:', err.status ?? 'no status', err.name);
     else console.error('[fight] unexpected verdict error:', err?.name ?? err);
-    verdict = { error: 'The judge could not decide this fight.' };
+    verdict = { error: 'The judge dropped the scorecard! No ruling on this one.' };
   }
 
   const fighterAPart = artPart('A', artA);
@@ -281,7 +284,7 @@ export default async function handler(req, res) {
 
   // Every part failed: that is a whole-request failure, not a partial one.
   if (verdict.error && fighterAPart.error && fighterBPart.error) {
-    return res.status(502).json({ error: 'The arena is having trouble right now. Please try again.' });
+    return res.status(502).json({ error: 'The whole arena just short-circuited! Please try again in a moment.' });
   }
 
   return res.status(200).json({ verdict, fighterA: fighterAPart, fighterB: fighterBPart });

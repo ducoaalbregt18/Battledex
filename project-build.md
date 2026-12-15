@@ -94,7 +94,7 @@ Stages 0–5 are the working app. Stage 6 is the visual redesign with Claude Des
 - [x] Add an image helper inside the function (e.g. `generateArt(name)`) that builds an image prompt from the name.
 - [x] Every image the app creates follows one shared art style template, kept as a single constant (e.g. `ART_STYLE`) so no image can skip it. The template is:
   > Collectible trading card character art in a modern video game style. Bold clean shapes, thick dark outlines, rich saturated colors, heroic dynamic action pose, dramatic rim lighting. Centered, filling most of the frame, isolated on a plain solid warm gold background with no scenery. Absolutely no text, words, letters, numbers, logos, watermarks, UI elements, borders, or frames of any kind. Illustration only, nothing else on canvas.
-- [x] The name goes into a fixed template ("Character art of an original fighter named: ...") followed by the art style template, never used as the whole prompt. Same thinking as the system prompt in Stage 2.
+- [x] The name goes into a fixed template ("Character art of an original fighter named: ...", followed by a line that makes the image show exactly what the name describes: an animal stays a real animal, a creature stays a creature, an object stays an object, and only people are drawn as people) followed by the art style template, never used as the whole prompt. Same thinking as the system prompt in Stage 2.
 - [x] Group inputs (e.g. "10 cows") still get exactly one image per fighter. The template enforces this (e.g. "a single image showing the whole group"), not a loop that makes one image per group member.
 - [x] Request the smallest image size the current OpenAI image model supports (check their docs), and get it back as base64, not a URL.
 
@@ -178,9 +178,9 @@ Stages 0–5 are the working app. Stage 6 is the visual redesign with Claude Des
 
 **Goal:** Shrink each image before it goes into localStorage, so many fighters fit in the quota.
 
-- [ ] Downsize before saving: draw the base64 image onto a `<canvas>` at ~256px and export as WebP (falling back to JPEG) at ~0.7 quality.
-- [ ] Save the compressed data URI as the fighter's `image`, instead of the full-size one from Stage 4. The storage shape stays `{ id, label, image }`.
-- [ ] Keep the "BattleDex is full" handling from Stage 4 for when the quota is still hit.
+- [x] Downsize before saving: draw the base64 image onto a `<canvas>` at ~256px and export as WebP (falling back to JPEG) at ~0.7 quality.
+- [x] Save the compressed data URI as the fighter's `image`, instead of the full-size one from Stage 4. The storage shape stays `{ id, label, image }`.
+- [x] Keep the "BattleDex is full" handling from Stage 4 for when the quota is still hit.
 
 **Done when:** each saved entry is roughly 15–30 KB (check in DevTools → Application → Local Storage), and saving ~10+ fighters does not hit the localStorage quota. **This completes the working app.**
 

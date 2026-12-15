@@ -40,7 +40,7 @@ function render() {
     del.setAttribute('aria-label', `Delete ${fighter.label}`);
     del.addEventListener('click', () => {
       const result = BattleDexStorage.store(BattleDexStorage.load().filter((f) => f.id !== fighter.id));
-      statusNote.textContent = result === 'ok' ? '' : "Couldn't delete that fighter.";
+      statusNote.textContent = result === 'ok' ? '' : "This fighter refuses to leave the arena! Couldn't delete them.";
       render();
     });
 
@@ -52,8 +52,8 @@ function render() {
 clearButton.addEventListener('click', () => {
   const count = BattleDexStorage.load().length;
   if (count === 0) return;
-  if (!window.confirm(`Delete all ${count} saved fighter${count === 1 ? '' : 's'}? This can't be undone.`)) return;
-  statusNote.textContent = BattleDexStorage.clear() ? '' : "Couldn't clear the BattleDex.";
+  if (!window.confirm(`Send all ${count} saved fighter${count === 1 ? '' : 's'} packing? There's no coming back from this.`)) return;
+  statusNote.textContent = BattleDexStorage.clear() ? '' : "The cleanup crew got stuck! Couldn't clear the BattleDex.";
   render();
 });
 

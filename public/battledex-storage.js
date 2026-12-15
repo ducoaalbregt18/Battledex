@@ -3,8 +3,7 @@
 // clash with these names.
 //
 // - Saved fighters live in localStorage: one key, a JSON array of
-//   { id, label, image }. Stage 4 stores the full-size image; Stage 5 will
-//   store a compressed one.
+//   { id, label, image }. Stage 5 stores a ~256px WebP/JPEG thumbnail, shrunk in app.js before saving.
 // - The most recent fight lives in sessionStorage, not localStorage, so its
 //   big images never use up the BattleDex quota. It is gone when the tab closes.
 
