@@ -38,7 +38,8 @@ HTML, CSS, and vanilla JS for the frontend. Vercel serverless functions for the 
 - Names go into the image prompt through a fixed template, never as the whole prompt.
 
 ### Art
-- No fixed art style for now.
+- Every image follows one shared art style template (collectible trading card character art, modern video game style, bold shapes and thick dark outlines, saturated colors, dynamic action pose, rim lighting, centered on a plain solid warm gold background, no text or borders). The full wording lives in `project-build.md`, Stage 3.
+- A moderation-blocked image is its own error case (`"refused"`), separate from a generic image failure (`"failed"`).
 - Request the smallest image size the API offers.
 - The fight function returns the images as base64 (not a URL), so the browser can draw them to a canvas without cross-origin issues.
 

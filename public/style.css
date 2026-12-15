@@ -235,6 +235,13 @@ main {
   border-radius: 8px;
 }
 
+.art-note {
+  margin: 0;
+  font-size: 0.8rem;
+  color: var(--muted);
+  text-align: center;
+}
+
 .fighter-name {
   margin: 0;
   font-size: 1.1rem;

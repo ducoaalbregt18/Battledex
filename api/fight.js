@@ -1,6 +1,6 @@
 // Battleground - runs one fight from one browser request.
-// Stage 3 (verdict half): rate limit → input checks → Claude verdict.
-// The OpenAI art is added later in Stage 3, next to the verdict call.
+// Stage 3: rate limit → input checks → Claude verdict + one OpenAI image per
+// fighter, all three running in parallel and returned as one combined response.
 
 import fs from 'node:fs';
 import os from 'node:os';
@@ -16,6 +16,25 @@ const MODEL = 'claude-sonnet-5-5';
 const MAX_NAME_LENGTH = 40; // same limit as the form in public/app.js
 const MAX_EXPLANATION_LENGTH = 600; // fits 2–4 sentences
 
+// Image model: the fast one. Square, at the smallest size the docs allow for
+// custom sizes (both sides a multiple of 16, at least 655,360 pixels total).
+// If OpenAI ever rejects this size, 1024x1024 is the standard fallback.
+const IMAGE_MODEL = 'gpt-image-2.6-flare';
+const IMAGE_SIZE = '816x816';
+const IMAGE_QUALITY = 'low';
+const IMAGE_FORMAT = 'webp'; // far smaller than png, so the response stays light
+const IMAGE_COMPRESSION = 85;
+const IMAGE_TIMEOUT_MS = 120_000;
+
+// The shared art style. Every image the app creates includes this, so the
+// whole BattleDex looks like one set of cards.
+const ART_STYLE =
+  'Collectible trading card character art in a modern video game style. ' +
+  'Bold clean shapes, thick dark outlines, rich saturated colors, heroic dynamic action pose, dramatic rim lighting. ' +
+  'Centered, filling most of the frame, isolated on a plain solid warm gold background with no scenery. ' +
+  'Absolutely no text, words, letters, numbers, logos, watermarks, UI elements, borders, or frames of any kind. ' +
+  'Illustration only, nothing else on canvas.';
+
 const RATE_LIMIT = 5; // fights...
 const RATE_WINDOW_MS = 60_000; // ...per minute, per IP
 
@@ -25,8 +44,9 @@ const VerdictSchema = z.object({
   explanation: z.string(),
 });
 
-// Log whether the key is visible, never the key itself.
+// Log whether the keys are visible, never the keys themselves.
 console.log('[fight] ANTHROPIC_API_KEY set:', Boolean(process.env.ANTHROPIC_API_KEY));
+console.log('[fight] OPENAI_API_KEY set:', Boolean(process.env.OPENAI_API_KEY));
 
 const anthropic = process.env.ANTHROPIC_API_KEY
   ? new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY })
@@ -100,6 +120,9 @@ class VerdictError extends Error {}
 
 /** Ask Claude who wins. Returns { winner, explanation } or throws. */
 async function judgeFight(fighterA, fighterB) {
+  // Missing key: only the verdict fails, the art can still come back.
+  if (!anthropic) throw new VerdictError('ANTHROPIC_API_KEY is not set');
+
   const response = await anthropic.messages.parse({
     model: MODEL,
     max_tokens: 4096,
@@ -140,6 +163,80 @@ function checkVerdict(output) {
   return { winner, explanation: text };
 }
 
+// ---------- Art (OpenAI) ----------
+
+/** A failed image. code is "refused" (moderation blocked) or "failed" (anything else). */
+class ArtError extends Error {
+  constructor(code, detail) {
+    super(detail);
+    this.code = code;
+  }
+}
+
+/**
+ * Build the image prompt. The name only ever goes inside this fixed template,
+ * never as the whole prompt. Quotes, angle brackets and line breaks are
+ * removed so a name can't break out of its slot in the sentence.
+ * A group ("10 cows") still gets exactly one image of the whole group.
+ */
+function buildArtPrompt(name) {
+  const safeName = name.replace(/["<>\r\n]/g, ' ').replace(/\s+/g, ' ').trim();
+  return (
+    `Character art of an original fighter named: "${safeName}". ` +
+    'It is a single image of one character. If the name describes a group, show the whole group together in that one single image. ' +
+    ART_STYLE
+  );
+}
+
+/** Generate one image for one fighter. Returns a base64 data URL or throws ArtError. */
+async function generateArt(name) {
+  if (!process.env.OPENAI_API_KEY) throw new ArtError('failed', 'OPENAI_API_KEY is not set');
+
+  let response;
+  try {
+    response = await fetch('https://api.openai.com/v1/images/generations', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${process.env.OPENAI_API_KEY}`,
+      },
+      body: JSON.stringify({
+        model: IMAGE_MODEL,
+        prompt: buildArtPrompt(name),
+        n: 1,
+        size: IMAGE_SIZE,
+        quality: IMAGE_QUALITY,
+        output_format: IMAGE_FORMAT,
+        output_compression: IMAGE_COMPRESSION,
+      }),
+      signal: AbortSignal.timeout(IMAGE_TIMEOUT_MS),
+    });
+  } catch (err) {
+    throw new ArtError('failed', `request error: ${err?.name ?? 'unknown'}`);
+  }
+
+  const data = await response.json().catch(() => null);
+
+  if (!response.ok) {
+    const code = data?.error?.code ?? 'no code';
+    // A moderation block is its own case. Every other problem is a plain failure.
+    if (code === 'moderation_blocked') throw new ArtError('refused', `moderation_blocked (${response.status})`);
+    throw new ArtError('failed', `OpenAI error ${response.status} ${code}`);
+  }
+
+  const b64 = data?.data?.[0]?.b64_json;
+  if (typeof b64 !== 'string' || b64 === '') throw new ArtError('failed', 'no image in response');
+  return `data:image/${IMAGE_FORMAT};base64,${b64}`;
+}
+
+/** Turn one settled image result into its part of the response. */
+function artPart(label, settled) {
+  if (settled.status === 'fulfilled') return { image: settled.value };
+  const code = settled.reason instanceof ArtError ? settled.reason.code : 'failed';
+  console.error(`[fight] art ${label} ${code}:`, settled.reason?.message ?? settled.reason);
+  return { error: code };
+}
+
 // ---------- Handler ----------
 
 export default async function handler(req, res) {
@@ -157,26 +254,35 @@ export default async function handler(req, res) {
   const nameError = checkName(body.fighterA, 'fighterA') ?? checkName(body.fighterB, 'fighterB');
   if (nameError) return res.status(400).json({ error: nameError });
 
-  if (!anthropic) {
-    console.error('[fight] ANTHROPIC_API_KEY is not set');
-    return res.status(500).json({ error: 'The server is not set up to judge fights.' });
-  }
-
   const fighterA = body.fighterA.trim();
   const fighterB = body.fighterB.trim();
 
-  try {
-    const verdict = await judgeFight(fighterA, fighterB);
-    return res.status(200).json({ verdict });
-  } catch (err) {
-    // Log details on the server only. The browser gets a generic message.
-    if (err instanceof VerdictError) {
-      console.error('[fight] bad verdict:', err.message);
-    } else if (err instanceof Anthropic.APIError) {
-      console.error('[fight] Claude API error:', err.status ?? 'no status', err.name);
-    } else {
-      console.error('[fight] unexpected error:', err?.name ?? err);
-    }
-    return res.status(502).json({ error: 'The judge could not decide this fight.' });
+  // Start all three at once. allSettled, so one failure never cancels the others.
+  const [verdictResult, artA, artB] = await Promise.allSettled([
+    judgeFight(fighterA, fighterB),
+    generateArt(fighterA),
+    generateArt(fighterB),
+  ]);
+
+  // Log details on the server only. The browser gets generic messages.
+  let verdict;
+  if (verdictResult.status === 'fulfilled') {
+    verdict = verdictResult.value;
+  } else {
+    const err = verdictResult.reason;
+    if (err instanceof VerdictError) console.error('[fight] bad verdict:', err.message);
+    else if (err instanceof Anthropic.APIError) console.error('[fight] Claude API error:', err.status ?? 'no status', err.name);
+    else console.error('[fight] unexpected verdict error:', err?.name ?? err);
+    verdict = { error: 'The judge could not decide this fight.' };
   }
+
+  const fighterAPart = artPart('A', artA);
+  const fighterBPart = artPart('B', artB);
+
+  // Every part failed: that is a whole-request failure, not a partial one.
+  if (verdict.error && fighterAPart.error && fighterBPart.error) {
+    return res.status(502).json({ error: 'The arena is having trouble right now. Please try again.' });
+  }
+
+  return res.status(200).json({ verdict, fighterA: fighterAPart, fighterB: fighterBPart });
 }

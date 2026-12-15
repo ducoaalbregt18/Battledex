@@ -1,8 +1,9 @@
 // Battleground - frontend logic
-// Stage 1: static views and input checks only. No server calls yet.
+// Stage 1: views and input checks. Stage 3: a fight calls /api/fight and shows
+// the real verdict and the real art.
 
 const MAX_NAME_LENGTH = 40;
-const FAKE_FIGHT_MS = 1200; // fake fight duration, removed in Stage 3
+const PLACEHOLDER_ART = 'img/placeholder.svg';
 
 // ---------- Views ----------
 
@@ -85,9 +86,9 @@ form.addEventListener('submit', (event) => {
  * This is the single entry point for a fight. It ends in fillResult() plus
  * showView('result'), or in showError().
  *
- * Fake fight for now: Fighter A always wins. Stage 3 swaps only the setTimeout
- * for the real fetch('/api/fight'), without changing the view logic or the
- * fillResult()/showError() contracts.
+ * Posts both names to /api/fight. A whole-request failure (network error,
+ * 400, 429, 500) goes to showError(). Partial failures (a failed image or a
+ * failed verdict) stay in the result view, handled by fillResult().
  */
 async function runFight(fighterA, fighterB) {
   // Double-submit guard: a fight is already running while the loading view shows.
@@ -114,35 +115,80 @@ async function runFight(fighterA, fighterB) {
     return showError(data?.error || 'Something went wrong with this fight. Please try again.');
   }
 
-  const verdict = data?.verdict;
-  if (!verdict || (verdict.winner !== 'A' && verdict.winner !== 'B') || !verdict.explanation) {
-    return showError('The judge gave an unreadable verdict. Please try again.');
+  // Anything that isn't the combined { verdict, fighterA, fighterB } shape is a whole failure.
+  if (!data || typeof data !== 'object' || !('verdict' in data)) {
+    return showError('The arena sent back something unreadable. Please try again.');
   }
 
-  fillResult({ fighterA, fighterB, winner: verdict.winner, explanation: verdict.explanation });
+  const verdict = data.verdict;
+  const verdictOk =
+    verdict &&
+    (verdict.winner === 'A' || verdict.winner === 'B') &&
+    typeof verdict.explanation === 'string' &&
+    verdict.explanation !== '';
+
+  // A failed verdict still shows the result view, with the art that loaded.
+  fillResult({
+    fighterA,
+    fighterB,
+    winner: verdictOk ? verdict.winner : null,
+    explanation: verdictOk ? verdict.explanation : null,
+    artA: data.fighterA,
+    artB: data.fighterB,
+  });
   showView('result');
 }
 
 // ---------- Result and error views ----------
 
 /**
- * Fill the result view. winner is 'A' or 'B'.
+ * Fill the result view. winner is 'A' or 'B', or null when the verdict failed
+ * (then explanation is ignored and a message is shown instead).
+ * artA and artB are optional and come straight from the API: { image } with a
+ * base64 data URL, or { error: 'refused' | 'failed' }. Without a usable image
+ * the card keeps the placeholder, plus a small note when art was expected.
  * Uses textContent only, so a fighter name can never be read as HTML.
- * The art stays on the placeholder image for now.
  */
-function fillResult({ fighterA, fighterB, winner, explanation }) {
-  const winnerName = winner === 'A' ? fighterA : fighterB;
-
+function fillResult({ fighterA, fighterB, winner, explanation, artA, artB }) {
   document.getElementById('name-a').textContent = fighterA;
   document.getElementById('name-b').textContent = fighterB;
-  document.getElementById('art-a').alt = `Art for ${fighterA}`;
-  document.getElementById('art-b').alt = `Art for ${fighterB}`;
+  setArt('a', fighterA, artA);
+  setArt('b', fighterB, artB);
 
   document.getElementById('card-a').classList.toggle('is-winner', winner === 'A');
   document.getElementById('card-b').classList.toggle('is-winner', winner === 'B');
 
-  document.getElementById('verdict-winner-name').textContent = winnerName;
-  document.getElementById('verdict-explanation').textContent = explanation;
+  const hasWinner = winner === 'A' || winner === 'B';
+  document.querySelector('.verdict-winner').hidden = !hasWinner;
+  document.getElementById('verdict-winner-name').textContent = winner === 'A' ? fighterA : fighterB;
+  document.getElementById('verdict-explanation').textContent = hasWinner
+    ? explanation
+    : "The judges couldn't reach a verdict this time. Fight again to get a ruling.";
+}
+
+/**
+ * Show one fighter's art. Every call resets the card first, so art from a
+ * previous fight never stays behind. Only base64 image data URLs are accepted.
+ */
+function setArt(side, name, art) {
+  const img = document.getElementById(`art-${side}`);
+  const note = document.getElementById(`art-note-${side}`);
+  const image = art && typeof art.image === 'string' ? art.image : '';
+
+  if (/^data:image\/(png|jpeg|webp);base64,/.test(image)) {
+    img.src = image;
+    img.alt = `Art for ${name}`;
+    note.hidden = true;
+    return;
+  }
+
+  img.src = PLACEHOLDER_ART;
+  img.alt = `Placeholder art for ${name}`;
+
+  if (art && art.error === 'refused') note.textContent = 'Art blocked by the content filter';
+  else if (art) note.textContent = 'Art unavailable'; // failed, or an image we can't use
+  else note.textContent = '';
+  note.hidden = note.textContent === '';
 }
 
 /**

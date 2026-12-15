@@ -26,12 +26,12 @@ Battleground is a learning project: type two fighter names, get an AI verdict on
 **Frontend (`public/`):** a single page with four views (`form`, `loading`, `result`, `error`) as separate `<section id="view-...">` elements. Exactly one view is visible at a time, and every switch goes through `showView(name)` in `app.js`. That function only toggles the `hidden` attribute, and `style.css` has `[hidden] { display: none !important; }` so CSS never overrides it. Fighter names are written into the DOM with `textContent` only, never as HTML.
 
 `runFight(fighterA, fighterB)` in `app.js` is the single entry point for a fight (form → loading → result or error). The submit handler only checks the inputs and then calls it. Two helpers are fixed contracts:
-- `fillResult({ fighterA, fighterB, winner, explanation })` fills the result view (`winner` is `"A"` or `"B"`).
+- `fillResult({ fighterA, fighterB, winner, explanation, artA, artB })` fills the result view. `winner` is `"A"` or `"B"`, or `null` when the verdict failed (then `explanation` is ignored and a message is shown). `artA`/`artB` are optional and come straight from the API: `{ image }` with a base64 data URL, or `{ error: "refused" | "failed" }`. Without a usable image the card keeps the placeholder, plus a small note when art was expected.
 - `showError(message)` puts a readable message in the error view and shows it.
 
-Stage 3 only swaps the fake `setTimeout` in `runFight` for a real `fetch('/api/fight')`. It must not change the view logic or these two contracts.
+`runFight` calls `fetch('/api/fight')`. A whole-request failure (network error, 400, 429, 500) goes to `showError()`. Partial failures (a failed image or verdict) stay in the result view via `fillResult()`. Keep the view logic and these two contracts stable, and keep any new `fillResult` inputs optional.
 
-**Backend (`api/`):** one function, `api/fight.js` (planned), runs a whole fight from one browser request:
+**Backend (`api/`):** one function, `api/fight.js`, runs a whole fight from one browser request:
 - the Claude verdict and both OpenAI images run in parallel with `Promise.allSettled`, so one failure never cancels the others;
 - it returns one combined response where each part succeeds or fails on its own: `{ verdict, fighterA, fighterB }`, with `{ error: "refused" | "failed" }` for a failed part;
 - images come back as base64 data URLs, not remote URLs, so the browser can draw them to a canvas;

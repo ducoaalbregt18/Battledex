@@ -68,7 +68,7 @@ Stages 0–5 are the MVP. Stage 6 is the optional re-fight feature. Stage 7 is p
 ### Running locally
 
 - [x] Run `vercel dev`. The first run asks you to log in and link a project. This only sets up local development and does not deploy anything.
-- [ ] Check that `process.env.ANTHROPIC_API_KEY` and `process.env.OPENAI_API_KEY` are readable inside the function (log `true`/`false`, never the key itself).
+- [x] Check that `process.env.ANTHROPIC_API_KEY` and `process.env.OPENAI_API_KEY` are readable inside the function (log `true`/`false`, never the key itself).
 
 ### Request, input checks and rate limit
 
@@ -91,15 +91,17 @@ Stages 0–5 are the MVP. Stage 6 is the optional re-fight feature. Stage 7 is p
 
 ### Art (OpenAI)
 
-- [ ] Add an image helper inside the function (e.g. `generateArt(name)`) that builds an image prompt from the name. No fixed art style for now.
-- [ ] The name goes into a fixed template ("Character art of an original fighter named: ..."), never used as the whole prompt. Same thinking as the system prompt in Stage 2.
-- [ ] Group inputs (e.g. "10 cows") still get exactly one image per fighter. The template enforces this (e.g. "a single image showing the whole group"), not a loop that makes one image per group member.
+- [x] Add an image helper inside the function (e.g. `generateArt(name)`) that builds an image prompt from the name.
+- [x] Every image the app creates follows one shared art style template, kept as a single constant (e.g. `ART_STYLE`) so no image can skip it. The template is:
+  > Collectible trading card character art in a modern video game style. Bold clean shapes, thick dark outlines, rich saturated colors, heroic dynamic action pose, dramatic rim lighting. Centered, filling most of the frame, isolated on a plain solid warm gold background with no scenery. Absolutely no text, words, letters, numbers, logos, watermarks, UI elements, borders, or frames of any kind. Illustration only, nothing else on canvas.
+- [x] The name goes into a fixed template ("Character art of an original fighter named: ...") followed by the art style template, never used as the whole prompt. Same thinking as the system prompt in Stage 2.
+- [x] Group inputs (e.g. "10 cows") still get exactly one image per fighter. The template enforces this (e.g. "a single image showing the whole group"), not a loop that makes one image per group member.
 - [ ] Request the smallest image size the current OpenAI image model supports (check their docs), and get it back as base64, not a URL.
 
 ### One combined response
 
-- [ ] Start all three calls at once with `Promise.allSettled([verdict, artA, artB])`, so one failure never cancels the others.
-- [ ] Return one combined response, where each part succeeds or fails on its own:
+- [x] Start all three calls at once with `Promise.allSettled([verdict, artA, artB])`, so one failure never cancels the others.
+- [x] Return one combined response, where each part succeeds or fails on its own:
   ```json
   {
     "verdict":  { "winner": "A", "explanation": "..." },
@@ -107,8 +109,8 @@ Stages 0–5 are the MVP. Stage 6 is the optional re-fight feature. Stage 7 is p
     "fighterB": { "error": "refused" }
   }
   ```
-  - [ ] Use different error codes for an image refusal (content policy) and other failures (e.g. `"refused"` vs `"failed"`).
-  - [ ] If the verdict fails, `verdict` becomes `{ "error": "..." }` and the images are still returned.
+  - [x] A moderation-blocked image is its own distinct error case, never lumped in with a generic image failure. When OpenAI blocks a prompt (content policy / moderation, e.g. an error with code `moderation_blocked`), that fighter's part is `{ "error": "refused" }`. Every other image problem (network, timeout, rate limit, bad key, server error) is `{ "error": "failed" }`. The two codes are never mixed up, so the page can tell them apart.
+  - [x] If the verdict fails, `verdict` becomes `{ "error": "..." }` and the images are still returned.
 
 ### Wire it into the UI
 
@@ -117,9 +119,9 @@ Stages 0–5 are the MVP. Stage 6 is the optional re-fight feature. Stage 7 is p
 - [ ] When the response arrives, fill the result view and call `showView('result')`:
   - [x] The verdict's `winner` is `"A"` or `"B"`, so the page maps it to that fighter's card and typed name (e.g. to highlight the winning card).
   - [ ] successful image → draw it in that fighter's card,
-  - [ ] failed or refused image → placeholder art plus a small "art unavailable" note in that card,
-  - [ ] failed verdict → a message in the verdict box, but keep any art that loaded.
-- [ ] Partial failures stay inside the result view. The error view is only for when the whole request fails (network error, 400, 429, 500).
+  - [x] failed or refused image → placeholder art plus a small "art unavailable" note in that card (a `"refused"` image can say the art was blocked, a `"failed"` one that it couldn't be made),
+  - [x] failed verdict → a message in the verdict box, but keep any art that loaded.
+- [x] Partial failures stay inside the result view. The error view is only for when the whole request fails (network error, 400, 429, 500).
 - [x] On a whole-request failure, put a readable message in the error view and call `showView('error')`. For a 429, show a friendly "Slow down, try again in a minute" message.
 - [x] Wire the "Fight again" and "Try again" buttons to `showView('form')`, keeping the typed names in the inputs.
 - [x] Guard against double submits with an "in progress" flag, even though the form is hidden during loading (e.g. a fast double Enter press).
@@ -201,4 +203,3 @@ Not planned in detail yet:
 
 - **Deploying and sharing with friends:** deploy to Vercel, add the API keys in the Vercel project settings, and swap the local temp-file rate limiter for a shared store (e.g. Upstash Redis).
 - **Cross-device BattleDex:** from the brief's long-term vision. A real backend with user accounts/login, a database for fighters, and server-side image storage. The `{ id, label, image }` shape from Stage 4 can be the first draft of the database schema.
-- A chosen art style once the look of the app is settled.
