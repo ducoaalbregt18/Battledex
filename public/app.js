@@ -89,17 +89,38 @@ form.addEventListener('submit', (event) => {
  * for the real fetch('/api/fight'), without changing the view logic or the
  * fillResult()/showError() contracts.
  */
-function runFight(fighterA, fighterB) {
+async function runFight(fighterA, fighterB) {
+  // Double-submit guard: a fight is already running while the loading view shows.
+  if (!document.getElementById('view-loading').hidden) return;
   showView('loading');
-  setTimeout(() => {
-    fillResult({
-      fighterA,
-      fighterB,
-      winner: 'A',
-      explanation: `${fighterA} defeats ${fighterB} in a stunning upset (placeholder reasoning).`,
+
+  let response;
+  let data;
+  try {
+    response = await fetch('/api/fight', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ fighterA, fighterB }),
     });
-    showView('result');
-  }, FAKE_FIGHT_MS);
+    data = await response.json().catch(() => null);
+  } catch {
+    return showError('Could not reach the arena. Check your connection and try again.');
+  }
+
+  if (response.status === 429) {
+    return showError('Slow down! Too many fights. Try again in a minute.');
+  }
+  if (!response.ok) {
+    return showError(data?.error || 'Something went wrong with this fight. Please try again.');
+  }
+
+  const verdict = data?.verdict;
+  if (!verdict || (verdict.winner !== 'A' && verdict.winner !== 'B') || !verdict.explanation) {
+    return showError('The judge gave an unreadable verdict. Please try again.');
+  }
+
+  fillResult({ fighterA, fighterB, winner: verdict.winner, explanation: verdict.explanation });
+  showView('result');
 }
 
 // ---------- Result and error views ----------

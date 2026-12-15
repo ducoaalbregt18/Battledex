@@ -15,7 +15,7 @@ Battleground is a learning project: type two fighter names, get an AI verdict on
 
 ## Commands
 
-- `vercel dev`: runs the app locally at http://localhost:3000. It serves `public/` and runs the `api/` functions with keys from `.env.local` (`ANTHROPIC_API_KEY`, `OPENAI_API_KEY`).
+- `vercel dev`: runs the app locally at http://localhost:3000. It serves `public/` and runs the `api/` functions with keys from `.env` (`ANTHROPIC_API_KEY`, `OPENAI_API_KEY`).
 - Everything is built and tested locally. Don't deploy (`vercel deploy` / `vercel --prod`) unless asked.
 - There is no build, lint or test tooling. Test modules directly with Node, e.g.:
   `node --input-type=module -e "import { buildUserMessage } from './api/_lib/system-prompt.js'; console.log(buildUserMessage('a', 'b'))"`
@@ -35,11 +35,11 @@ Stage 3 only swaps the fake `setTimeout` in `runFight` for a real `fetch('/api/f
 - the Claude verdict and both OpenAI images run in parallel with `Promise.allSettled`, so one failure never cancels the others;
 - it returns one combined response where each part succeeds or fails on its own: `{ verdict, fighterA, fighterB }`, with `{ error: "refused" | "failed" }` for a failed part;
 - images come back as base64 data URLs, not remote URLs, so the browser can draw them to a canvas;
-- rate limiting (5 fights/min per IP, in memory) runs at the very top, before any API call.
+- rate limiting (5 fights/min per IP) runs at the very top, before any API call. The counter lives in a JSON file in the system temp folder, because `vercel dev` reloads the function on every request. That only works locally: a deployed app needs a shared store instead.
 
 `api/_lib/` holds shared modules. Vercel doesn't expose underscore-prefixed paths as endpoints.
 
-**API keys** live only in `.env.local` and are never used in `public/` code. All Claude and OpenAI calls happen inside `api/`.
+**API keys** live only in `.env` and are never used in `public/` code. All Claude and OpenAI calls happen inside `api/`.
 
 **Images:** a group input (e.g. "10 cows") still gets exactly one image per fighter. The image prompt template enforces this, not a loop over the group.
 
