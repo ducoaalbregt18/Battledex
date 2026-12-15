@@ -96,7 +96,7 @@ Stages 0–5 are the MVP. Stage 6 is the optional re-fight feature. Stage 7 is p
   > Collectible trading card character art in a modern video game style. Bold clean shapes, thick dark outlines, rich saturated colors, heroic dynamic action pose, dramatic rim lighting. Centered, filling most of the frame, isolated on a plain solid warm gold background with no scenery. Absolutely no text, words, letters, numbers, logos, watermarks, UI elements, borders, or frames of any kind. Illustration only, nothing else on canvas.
 - [x] The name goes into a fixed template ("Character art of an original fighter named: ...") followed by the art style template, never used as the whole prompt. Same thinking as the system prompt in Stage 2.
 - [x] Group inputs (e.g. "10 cows") still get exactly one image per fighter. The template enforces this (e.g. "a single image showing the whole group"), not a loop that makes one image per group member.
-- [ ] Request the smallest image size the current OpenAI image model supports (check their docs), and get it back as base64, not a URL.
+- [x] Request the smallest image size the current OpenAI image model supports (check their docs), and get it back as base64, not a URL.
 
 ### One combined response
 
@@ -116,9 +116,9 @@ Stages 0–5 are the MVP. Stage 6 is the optional re-fight feature. Stage 7 is p
 
 - [x] On Fight, call `showView('loading')`, then POST to `/api/fight`. This swaps only the fake `setTimeout` in `runFight`; the view logic and the `fillResult()`/`showError()` contracts stay the same.
 - [x] The loading view from Stage 1 stays on screen while the fight runs. No extra loading indicators are added.
-- [ ] When the response arrives, fill the result view and call `showView('result')`:
+- [x] When the response arrives, fill the result view and call `showView('result')`:
   - [x] The verdict's `winner` is `"A"` or `"B"`, so the page maps it to that fighter's card and typed name (e.g. to highlight the winning card).
-  - [ ] successful image → draw it in that fighter's card,
+  - [x] successful image → draw it in that fighter's card,
   - [x] failed or refused image → placeholder art plus a small "art unavailable" note in that card (a `"refused"` image can say the art was blocked, a `"failed"` one that it couldn't be made),
   - [x] failed verdict → a message in the verdict box, but keep any art that loaded.
 - [x] Partial failures stay inside the result view. The error view is only for when the whole request fails (network error, 400, 429, 500).
