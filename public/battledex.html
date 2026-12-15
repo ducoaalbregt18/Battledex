@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>BattleDex - Battleground</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="battledex-storage.js" defer></script>
+  <script src="battledex.js" defer></script>
+</head>
+<body>
+  <header class="site-header">
+    <h1 class="logo">Battleground</h1>
+    <p class="tagline">Two fighters enter. One verdict leaves.</p>
+  </header>
+
+  <main>
+    <section class="view" aria-labelledby="battledex-heading">
+      <h2 id="battledex-heading" class="view-heading">BattleDex</h2>
+
+      <div class="actions">
+        <a id="back-to-fight" class="btn btn-secondary" href="index.html?view=result" hidden>Back to recent fight</a>
+        <a id="new-fight" class="btn btn-primary" href="index.html">New fight</a>
+        <button type="button" id="clear-all" class="btn btn-danger" hidden>Clear all</button>
+      </div>
+
+      <p id="battledex-status" class="save-note" role="status"></p>
+      <p id="battledex-empty" class="muted" hidden>No fighters saved yet.</p>
+      <ul id="battledex-list" class="dex-grid"></ul>
+    </section>
+  </main>
+</body>
+</html>

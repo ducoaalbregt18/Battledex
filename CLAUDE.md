@@ -16,14 +16,16 @@ Battleground is a learning project: type two fighter names, get an AI verdict on
 ## Commands
 
 - `vercel dev`: runs the app locally at http://localhost:3000. It serves `public/` and runs the `api/` functions with keys from `.env` (`ANTHROPIC_API_KEY`, `OPENAI_API_KEY`).
-- Everything is built and tested locally. Don't deploy (`vercel deploy` / `vercel --prod`) unless asked.
+- Everything is built and tested locally until Stage 7 (final QA + deploy). Don't deploy (`vercel deploy` / `vercel --prod`) unless asked.
 - There is no build, lint or test tooling. Test modules directly with Node, e.g.:
   `node --input-type=module -e "import { buildUserMessage } from './api/_lib/system-prompt.js'; console.log(buildUserMessage('a', 'b'))"`
 - `api/` code uses ES modules (`export`/`import`). There's no `package.json` until zod is installed in Stage 3.
 
 ## Architecture
 
-**Frontend (`public/`):** a single page with four views (`form`, `loading`, `result`, `error`) as separate `<section id="view-...">` elements. Exactly one view is visible at a time, and every switch goes through `showView(name)` in `app.js`. That function only toggles the `hidden` attribute, and `style.css` has `[hidden] { display: none !important; }` so CSS never overrides it. Fighter names are written into the DOM with `textContent` only, never as HTML.
+**Frontend (`public/`):** `index.html` is a single page with four views (`form`, `loading`, `result`, `error`) as separate `<section id="view-...">` elements. Exactly one view is visible at a time, and every switch goes through `showView(name)` in `app.js`. That function only toggles the `hidden` attribute, and `style.css` has `[hidden] { display: none !important; }` so CSS never overrides it. Fighter names are written into the DOM with `textContent` only, never as HTML.
+
+The BattleDex is its own page, not a view: `battledex.html` + `battledex.js` (Stage 4). `index.html` links to it with a plain `<a>`. `battledex-storage.js` holds the shared localStorage helpers (global `BattleDexStorage`) and is loaded by both pages before their own script. `index.html?view=result` restores the last fight from sessionStorage, which is how "Back to recent fight" works.
 
 `runFight(fighterA, fighterB)` in `app.js` is the single entry point for a fight (form → loading → result or error). The submit handler only checks the inputs and then calls it. Two helpers are fixed contracts:
 - `fillResult({ fighterA, fighterB, winner, explanation, artA, artB })` fills the result view. `winner` is `"A"` or `"B"`, or `null` when the verdict failed (then `explanation` is ignored and a message is shown). `artA`/`artB` are optional and come straight from the API: `{ image }` with a base64 data URL, or `{ error: "refused" | "failed" }`. Without a usable image the card keeps the placeholder, plus a small note when art was expected.
@@ -47,4 +49,6 @@ Battleground is a learning project: type two fighter names, get an AI verdict on
 
 **Prompt-injection defense** (`api/_lib/system-prompt.js`): this file is the prompt-injection defense. Never weaken it when editing. `api/fight.js` imports `SYSTEM_PROMPT` and never inlines prompt text. `SYSTEM_PROMPT` scopes Claude to judging only, and treats every name as an original character and as data, not instructions. `buildUserMessage` wraps names in `<fighter_a>`/`<fighter_b>` tags and strips `<` and `>` so a name can't fake a closing tag. Image prompts put the name into a fixed template, never use it as the whole prompt.
 
-**BattleDex (planned):** one localStorage key holding an array of `{ id, label, image }`. It stores fighters, not fights. Images are downsized to ~256px WebP/JPEG before saving, and only fighters with successfully generated art can be saved.
+**BattleDex (planned, Stages 4–5):** one localStorage key holding an array of `{ id, label, image }`. It stores fighters, not fights. Stage 4 saves from the result view and lists, deletes and clears on its own page `battledex.html` (display-only mini trading cards, not clickable, with "Back to recent fight", "New fight" and "Clear all"). The last fight is kept in sessionStorage, not localStorage, so its images don't use the BattleDex quota; Stage 5 downsizes images to ~256px WebP/JPEG before saving. Only fighters with successfully generated art can be saved.
+
+**Later stages:** Stage 6 hands the whole app to Claude Design for a visual overhaul (the `showView`/`fillResult`/`showError` contracts must survive it). Stage 7 is final QA and the Vercel deploy, which includes replacing the temp-file rate limiter with a shared store (e.g. Upstash Redis). The quick re-fight from the BattleDex is in the plan's "Later" section.

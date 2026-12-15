@@ -2,9 +2,9 @@
 
 Staged build plan based on `project-brief.md`. Each stage is small, ends with something you can see working, and builds on the one before it. Finish a stage, check its "Done when", then move on.
 
-Everything is built and tested **locally**. There is no deploying in this plan. The app runs with `vercel dev`, which runs the `api/` serverless functions on your machine exactly as Vercel would, so deploying later needs no code changes.
+Everything is built and tested **locally** until the last stage. The app runs with `vercel dev`, which runs the `api/` serverless functions on your machine exactly as Vercel would. Deploying happens only in Stage 7, after a full test pass.
 
-Stages 0–5 are the MVP. Stage 6 is the optional re-fight feature. Stage 7 is polish.
+Stages 0–5 are the working app. Stage 6 is the visual redesign with Claude Design. Stage 7 is final QA and deploy. The optional re-fight feature lives in "Later".
 
 ---
 
@@ -141,65 +141,97 @@ Stages 0–5 are the MVP. Stage 6 is the optional re-fight feature. Stage 7 is p
 
 ---
 
-## Stage 4 - BattleDex: saving fighters
+## Stage 4 - BattleDex (save to localStorage)
 
-**Goal:** Save an individual fighter (just a label and an image) to localStorage.
+**Goal:** Save individual fighters (just a label and an image) to localStorage, and browse and manage them on a page of their own. This stage saves the image as returned by the API. Shrinking it comes in Stage 5.
 
-- [ ] Add a "Save to BattleDex" button on each fighter card. Only show it when that fighter's art was generated successfully, so every saved entry has a real image.
-- [ ] Downsize before saving: draw the base64 image onto a `<canvas>` at ~256px and export as WebP (falling back to JPEG) at ~0.7 quality.
-- [ ] Storage shape: one localStorage key (e.g. `battledex`) holding a JSON array of fighters, each one only:
+### Saving
+
+- [x] Add a "Save to BattleDex" button on each fighter card. Only show it when that fighter's art was generated successfully, so every saved entry has a real image.
+- [x] Storage shape: one localStorage key (e.g. `battledex`) holding a JSON array of fighters, each one only:
   ```json
-  { "id": "...", "label": "Fighter name", "image": "data:image/webp;base64,..." }
+  { "id": "...", "label": "Fighter name", "image": "data:image/...;base64,..." }
   ```
   (`id` is just for deleting and picking fighters. Nothing about the fight or the verdict is saved.)
-- [ ] Wrap the save in try/catch. On `QuotaExceededError`, show "BattleDex is full".
-- [ ] Prevent duplicates (same label already saved → offer to replace or skip).
+- [x] Wrap the save in try/catch. On `QuotaExceededError`, show "BattleDex is full".
+- [x] Prevent duplicates (same label already saved → offer to replace or skip).
 
-**Done when:** saving a fighter survives a page reload (check in DevTools → Application → Local Storage), and each saved entry is roughly 15–30 KB.
+### Viewing and managing (its own page)
 
----
+- [x] Shared storage helpers in `public/battledex-storage.js`, loaded by both pages (a global `BattleDexStorage` with load, store, clear and the recent-fight helpers), so the storage key and the saved shape live in one place.
+- [x] The BattleDex is its own page: `public/battledex.html` + `public/battledex.js`. It is not a view of `index.html`, so `index.html` keeps its four views and `showView()` is unchanged. In `index.html` the "BattleDex" buttons on the form and result views are plain links to `battledex.html`.
+- [x] Each saved fighter is a styled card: image on top, name below, in a mini trading card look. Write the name with `textContent` only.
+- [x] The cards are display only: no click handlers, no pointer cursor, no hover or focus states that suggest they do something. Deleting is a separate button (below), not a click on the card.
+- [x] Delete a fighter, with a small delete button next to or under its card.
+- [x] An empty state ("No fighters saved yet").
+- [x] Buttons at the top of the BattleDex page:
+  - [x] **Back to recent fight:** a link to `index.html?view=result`, which restores the last fight without a new API call. Hide it when there is no recent fight.
+  - [x] **New fight:** a link to `index.html`.
+  - [x] **Clear all:** deletes every saved fighter after a `confirm()`. Hidden when the BattleDex is empty.
+- [x] Keep the last fight in **sessionStorage**, not localStorage, so its big images never use the BattleDex quota. `runFight` stores the `fillResult()` inputs after a fight. On load, `index.html?view=result` reads them back, calls `fillResult()` and `showView('result')`, then strips the query string. With no stored fight, the page stays on the form.
 
-## Stage 5 - BattleDex: viewing and managing
-
-**Goal:** See and manage saved fighters.
-
-- [ ] A BattleDex section or panel that lists saved fighters (image + label).
-- [ ] Delete a fighter.
-- [ ] An empty state ("No fighters saved yet").
-
-**Done when:** you can browse, delete and reload saved fighters, and the list stays correct. **This completes the MVP.**
-
----
-
-## Stage 6 - Quick re-fight from the BattleDex (optional for MVP)
-
-**Goal:** Pick saved fighters and fight them without generating new art.
-
-- [ ] Let the user pick a fighter from the BattleDex into slot A or B (or mix one saved fighter with one new typed name).
-- [ ] Extend the fight request so each fighter can say it already has art, e.g. `{ "fighterA": { "name": "...", "skipArt": true } }`. The function then skips the OpenAI call for that fighter.
-- [ ] The browser shows the saved image for that fighter instead of the returned one.
-- [ ] Rate limiting still applies, since a re-fight still calls `api/fight.js`.
-
-**Done when:** a fight between two saved fighters makes only the Claude call (check the function's log) and shows their saved images.
+**Done when:** saving a fighter survives a page reload (check in DevTools → Application → Local Storage), and you can browse, delete, clear and reload saved fighters on `battledex.html` with the list staying correct. From the BattleDex page, "Back to recent fight" shows the previous result again, and "New fight" shows the form. Opening `battledex.html` in a fresh tab hides "Back to recent fight". Full-size images fill the quota quickly, which is expected until Stage 5.
 
 ---
 
-## Stage 7 - Polish
+## Stage 5 - Image compression before save
 
-**Goal:** Make it pleasant to use.
+**Goal:** Shrink each image before it goes into localStorage, so many fighters fit in the quota.
 
+- [ ] Downsize before saving: draw the base64 image onto a `<canvas>` at ~256px and export as WebP (falling back to JPEG) at ~0.7 quality.
+- [ ] Save the compressed data URI as the fighter's `image`, instead of the full-size one from Stage 4. The storage shape stays `{ id, label, image }`.
+- [ ] Keep the "BattleDex is full" handling from Stage 4 for when the quota is still hit.
+
+**Done when:** each saved entry is roughly 15–30 KB (check in DevTools → Application → Local Storage), and saving ~10+ fighters does not hit the localStorage quota. **This completes the working app.**
+
+---
+
+## Stage 6 - Claude redesign
+
+**Goal:** Hand the entire app to Claude Design for a full visual overhaul, then make sure the result is usable on every screen.
+
+- [ ] Give Claude Design the whole app (both pages: `index.html` with its four views, and `battledex.html`) and let it redo the visual design.
+- [ ] Bring the redesign back into `public/`, keeping the fixed contracts intact: `showView(name)` with the `hidden` attribute, `fillResult()` and `showError()`, and names written with `textContent` only. Keep `[hidden] { display: none !important; }` in the CSS.
 - [ ] Responsive layout for phones (test with the DevTools device toolbar).
 - [ ] Basic accessibility: labels on inputs, alt text on art, Enter key submits, visible focus states.
-- [ ] Review edge cases: very long names, emoji, empty responses, slow networks, double-clicking Fight.
-- [ ] Check the `vercel dev` terminal output for errors during a long test session.
+- [ ] Re-check the whole flow after the redesign: form → loading → result → error, saving to the BattleDex, and the partial-failure messages.
 
-**Done when:** the whole flow works smoothly on desktop and phone sizes without errors in the console or the terminal.
+**Done when:** the redesigned app works through the full flow on desktop and phone sizes with no console errors, and nothing from Stages 1–5 has broken.
 
 ---
 
-## Later (beyond MVP)
+## Stage 7 - Final QA + deploy to Vercel
+
+**Goal:** Test everything by hand, then put the app online.
+
+### Manual test pass (locally, with `vercel dev`)
+
+- [ ] Walk through the full flow: normal names, two identical names, prompt-injection attempts, a real person's name, a very long name, emoji.
+- [ ] Review edge cases: empty responses, slow networks, double-clicking Fight, a broken API key (the fight should still complete with the parts that worked).
+- [ ] Rate limit: a sixth fight within a minute is blocked with a clear message and no API calls.
+- [ ] BattleDex: save, duplicate, delete, reload, and fill it with 10+ fighters.
+- [ ] Check the `vercel dev` terminal output for errors during a long test session.
+
+### Deploy
+
+- [ ] Add `ANTHROPIC_API_KEY` and `OPENAI_API_KEY` in the Vercel project settings (Environment Variables). `.env` is never uploaded.
+- [ ] Replace the temp-file rate limiter with a shared store (e.g. Upstash Redis). The temp file won't work once deployed, because serverless functions run as many separate instances that don't share files or memory. Keep the 5 fights/min per IP limit and the check at the very top, before any API call.
+- [ ] Confirm the spending limits from Stage 0 are set in the Anthropic and OpenAI dashboards before sharing the link.
+- [ ] Deploy to Vercel (`vercel deploy`, then `vercel --prod` once the preview works).
+- [ ] Run a smoke test on the deployed URL: one full fight, saving to the BattleDex, and a blocked sixth fight.
+
+**Done when:** the deployed app completes a fight with a real verdict and both images, the rate limit holds across requests on the deployed URL, and no API key appears in the browser or the repo.
+
+---
+
+## Later (beyond the working app)
 
 Not planned in detail yet:
 
-- **Deploying and sharing with friends:** deploy to Vercel, add the API keys in the Vercel project settings, and swap the local temp-file rate limiter for a shared store (e.g. Upstash Redis).
+- **Quick re-fight from the BattleDex (optional):** pick saved fighters and fight them without generating new art.
+  - Let the user pick a fighter from the BattleDex into slot A or B (or mix one saved fighter with one new typed name).
+  - Extend the fight request so each fighter can say it already has art, e.g. `{ "fighterA": { "name": "...", "skipArt": true } }`. The function then skips the OpenAI call for that fighter.
+  - The browser shows the saved image for that fighter instead of the returned one.
+  - Rate limiting still applies, since a re-fight still calls `api/fight.js`.
+  - Done when a fight between two saved fighters makes only the Claude call (check the function's log) and shows their saved images.
 - **Cross-device BattleDex:** from the brief's long-term vision. A real backend with user accounts/login, a database for fighters, and server-side image storage. The `{ id, label, image }` shape from Stage 4 can be the first draft of the database schema.

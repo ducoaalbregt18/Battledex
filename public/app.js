@@ -1,6 +1,7 @@
 // Battleground - frontend logic
 // Stage 1: views and input checks. Stage 3: a fight calls /api/fight and shows
-// the real verdict and the real art.
+// the real verdict and the real art. Stage 4: saving fighters to the BattleDex
+// (the BattleDex itself is its own page, battledex.html).
 
 const MAX_NAME_LENGTH = 40;
 const PLACEHOLDER_ART = 'img/placeholder.svg';
@@ -128,14 +129,16 @@ async function runFight(fighterA, fighterB) {
     verdict.explanation !== '';
 
   // A failed verdict still shows the result view, with the art that loaded.
-  fillResult({
+  const fight = {
     fighterA,
     fighterB,
     winner: verdictOk ? verdict.winner : null,
     explanation: verdictOk ? verdict.explanation : null,
     artA: data.fighterA,
     artB: data.fighterB,
-  });
+  };
+  fillResult(fight);
+  BattleDexStorage.saveRecentFight(fight); // lets the BattleDex page link back to this fight
   showView('result');
 }
 
@@ -152,8 +155,9 @@ async function runFight(fighterA, fighterB) {
 function fillResult({ fighterA, fighterB, winner, explanation, artA, artB }) {
   document.getElementById('name-a').textContent = fighterA;
   document.getElementById('name-b').textContent = fighterB;
-  setArt('a', fighterA, artA);
-  setArt('b', fighterB, artB);
+  // A fighter can only be saved when real art was drawn on its card.
+  resetSaveControls('a', setArt('a', fighterA, artA));
+  resetSaveControls('b', setArt('b', fighterB, artB));
 
   document.getElementById('card-a').classList.toggle('is-winner', winner === 'A');
   document.getElementById('card-b').classList.toggle('is-winner', winner === 'B');
@@ -169,6 +173,7 @@ function fillResult({ fighterA, fighterB, winner, explanation, artA, artB }) {
 /**
  * Show one fighter's art. Every call resets the card first, so art from a
  * previous fight never stays behind. Only base64 image data URLs are accepted.
+ * Returns true when real art was drawn, false when the placeholder is shown.
  */
 function setArt(side, name, art) {
   const img = document.getElementById(`art-${side}`);
@@ -179,7 +184,7 @@ function setArt(side, name, art) {
     img.src = image;
     img.alt = `Art for ${name}`;
     note.hidden = true;
-    return;
+    return true;
   }
 
   img.src = PLACEHOLDER_ART;
@@ -189,6 +194,7 @@ function setArt(side, name, art) {
   else if (art) note.textContent = 'Art unavailable'; // failed, or an image we can't use
   else note.textContent = '';
   note.hidden = note.textContent === '';
+  return false;
 }
 
 /**
@@ -200,6 +206,58 @@ function showError(message) {
   showView('error');
 }
 
+// ---------- Saving to the BattleDex ----------
+// The BattleDex page (battledex.html) lists and deletes. This page only saves.
+// Storage helpers come from battledex-storage.js (BattleDexStorage).
+
+/** Show the save button only when this card has real art, and clear old messages. */
+function resetSaveControls(side, hasArt) {
+  const button = document.getElementById(`save-${side}`);
+  button.hidden = !hasArt;
+  button.disabled = false;
+  button.textContent = 'Save to BattleDex';
+  document.getElementById(`save-note-${side}`).textContent = '';
+}
+
+/** Save the fighter on one result card. Stores only { id, label, image }. */
+function saveFighter(side) {
+  const button = document.getElementById(`save-${side}`);
+  const note = document.getElementById(`save-note-${side}`);
+  const label = document.getElementById(`name-${side}`).textContent;
+  const image = document.getElementById(`art-${side}`).src;
+
+  if (!BattleDexStorage.IMAGE_DATA_URL.test(image)) return; // never save placeholder art
+
+  const fighters = BattleDexStorage.load();
+  const existing = fighters.findIndex((f) => f.label.toLowerCase() === label.toLowerCase());
+  const entry = { id: BattleDexStorage.newId(), label, image };
+
+  if (existing !== -1) {
+    const replace = window.confirm(`"${fighters[existing].label}" is already in your BattleDex. Replace it?`);
+    if (!replace) {
+      note.textContent = 'Skipped. Already in your BattleDex.';
+      return;
+    }
+    fighters[existing] = entry;
+  } else {
+    fighters.push(entry);
+  }
+
+  const result = BattleDexStorage.store(fighters);
+  if (result === 'full') {
+    note.textContent = 'BattleDex is full. Delete a fighter to make room.';
+  } else if (result === 'error') {
+    note.textContent = "Couldn't save to the BattleDex.";
+  } else {
+    note.textContent = 'Saved to your BattleDex!';
+    button.disabled = true;
+    button.textContent = 'Saved';
+  }
+}
+
+document.getElementById('save-a').addEventListener('click', () => saveFighter('a'));
+document.getElementById('save-b').addEventListener('click', () => saveFighter('b'));
+
 // Both buttons go back to the form. The typed names stay in the inputs.
 document.getElementById('fight-again').addEventListener('click', () => showView('form'));
 document.getElementById('try-again').addEventListener('click', () => showView('form'));
@@ -207,3 +265,15 @@ document.getElementById('try-again').addEventListener('click', () => showView('f
 // Clear the error message as soon as the user starts fixing it.
 inputA.addEventListener('input', clearFormError);
 inputB.addEventListener('input', clearFormError);
+
+// ---------- Restore the recent fight ----------
+// battledex.html links to index.html?view=result. Show the last fight from
+// sessionStorage, or stay on the form if there isn't one.
+if (new URLSearchParams(location.search).get('view') === 'result') {
+  const recent = BattleDexStorage.loadRecentFight();
+  if (recent) {
+    fillResult(recent);
+    showView('result');
+  }
+  history.replaceState(null, '', location.pathname); // so a reload starts clean
+}

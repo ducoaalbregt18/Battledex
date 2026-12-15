@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Battleground</title>
   <link rel="stylesheet" href="style.css">
+  <script src="battledex-storage.js" defer></script>
   <script src="app.js" defer></script>
 </head>
 <body>
@@ -39,6 +40,8 @@
 
         <button type="submit" class="btn btn-primary">Fight!</button>
       </form>
+
+      <a class="btn btn-secondary" href="battledex.html">BattleDex</a>
     </section>
 
     <!-- View 2: loading -->
@@ -59,6 +62,8 @@
           <img id="art-a" class="fighter-art" src="img/placeholder.svg" alt="Art for Captain Thunderbeard" width="256" height="256">
           <p id="art-note-a" class="art-note" hidden></p>
           <h3 id="name-a" class="fighter-name">Captain Thunderbeard</h3>
+          <button type="button" id="save-a" class="btn btn-small btn-secondary" hidden>Save to BattleDex</button>
+          <p id="save-note-a" class="save-note" role="status"></p>
           <span class="winner-badge">Winner</span>
         </article>
 
@@ -68,6 +73,8 @@
           <img id="art-b" class="fighter-art" src="img/placeholder.svg" alt="Art for The Velvet Kraken" width="256" height="256">
           <p id="art-note-b" class="art-note" hidden></p>
           <h3 id="name-b" class="fighter-name">The Velvet Kraken</h3>
+          <button type="button" id="save-b" class="btn btn-small btn-secondary" hidden>Save to BattleDex</button>
+          <p id="save-note-b" class="save-note" role="status"></p>
           <span class="winner-badge">Winner</span>
         </article>
       </div>
@@ -81,7 +88,10 @@
         </p>
       </div>
 
-      <button type="button" id="fight-again" class="btn btn-primary">Fight again</button>
+      <div class="actions">
+        <button type="button" id="fight-again" class="btn btn-primary">Fight again</button>
+        <a class="btn btn-secondary" href="battledex.html">BattleDex</a>
+      </div>
     </section>
 
     <!-- View 4: error (fake content for now) -->
