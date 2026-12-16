@@ -36,17 +36,34 @@
   box-sizing: border-box;
 }
 
+/* The purple backdrop lives on html (iOS Safari ignores background-attachment:
+   fixed and can leave a white page when only body has a background). A solid
+   color underneath covers overscroll and any gap. */
+html {
+  min-height: 100%;
+  overflow-x: hidden;
+  overflow-x: clip;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  background-color: #0f0626;
+  background-image: radial-gradient(ellipse at 50% 0%, #4a1a8f 0%, transparent 65%), linear-gradient(#1a0b3d, #0f0626);
+  background-repeat: no-repeat;
+  background-size: 100% 100%;
+}
+
 body {
   position: relative;
   margin: 0;
   min-height: 100vh;
+  min-height: 100dvh;
   overflow-x: hidden;
+  overflow-x: clip;
   font-family: var(--body);
   font-weight: 500;
   line-height: 1.5;
   color: var(--text);
-  background: radial-gradient(ellipse at 50% 0%, #4a1a8f 0%, transparent 65%), linear-gradient(#1a0b3d, #0f0626);
-  background-attachment: fixed;
+  background: transparent;
+  -webkit-tap-highlight-color: transparent;
 }
 
 /* Retro sunset behind the page. */
@@ -930,6 +947,156 @@ main {
 
   #fight-form {
     padding: 1.25rem 1rem 1.5rem;
+  }
+}
+
+/* ---------- Phones (390px and up to 560px) ---------- */
+
+@media (max-width: 560px) {
+  main {
+    padding: 0 1rem 2.5rem;
+    overflow-x: clip; /* the spinning sunburst and glow must not widen the page */
+  }
+
+  .site-header {
+    padding: 0.9rem 1rem 0.25rem;
+  }
+
+  .view {
+    gap: 1.25rem;
+    padding-top: 1rem;
+  }
+
+  .view-title {
+    font-size: clamp(2rem, 11vw, 2.6rem);
+    text-shadow: 3px 3px 0 var(--magenta), 6px 6px 0 var(--ink);
+  }
+
+  .lede {
+    font-size: 1.1rem;
+  }
+
+  /* Form: 16px+ inputs so iOS doesn't zoom; big tap targets. */
+  .field input {
+    height: 56px;
+    font-size: 1.1rem;
+  }
+
+  #fight-form .btn-big {
+    min-height: 62px;
+    font-size: 1.7rem;
+  }
+
+  /* Cards: stacked, a bit smaller. */
+  .matchup {
+    gap: 1.1rem;
+  }
+
+  .fighter-slot,
+  .matchup .fighter-slot:has(.is-winner) {
+    max-width: 270px;
+    font-size: 0.95rem;
+  }
+
+  .matchup .fighter-slot {
+    margin-top: 2rem;
+  }
+
+  .matchup > .vs {
+    font-size: 2.4rem;
+  }
+
+  /* The sunburst must not be wider than the screen. */
+  .fighter-slot:has(.is-winner)::before {
+    width: 120vw;
+    height: 120vw;
+    margin: -60vw 0 0 -60vw;
+  }
+
+  .verdict-box {
+    margin-top: 0.75rem;
+    padding: 2rem 1.1rem 1.25rem;
+    box-shadow: 0 0 0 3px var(--cream), 6px 6px 0 3px var(--magenta);
+  }
+
+  .verdict-tab {
+    left: 16px;
+    font-size: 1rem;
+  }
+
+  .verdict-winner {
+    font-size: 1.15rem;
+    line-height: 1.25;
+  }
+
+  .verdict-explanation {
+    font-size: 1.05rem;
+    line-height: 1.55;
+  }
+
+  /* Result, error and dialog buttons: full width, easy to tap. */
+  #view-result .actions,
+  .error-box .actions,
+  .arcade-dialog .actions {
+    flex-direction: column;
+    align-items: stretch;
+    width: 100%;
+    gap: 1rem;
+  }
+
+  #view-result .actions .btn,
+  .error-box .actions .btn,
+  .arcade-dialog .actions .btn {
+    width: 100%;
+    min-height: 56px;
+  }
+
+  .loading {
+    padding: 1.25rem 1rem 1.5rem;
+    box-shadow: 0 0 0 3px var(--cream), 6px 6px 0 3px var(--magenta);
+  }
+
+  .error-message {
+    font-size: 1.1rem;
+  }
+
+  /* BattleDex: two small cards per row, full-width actions. */
+  .dex-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1.75rem 1rem;
+  }
+
+  .dex-card {
+    font-size: 0.72rem;
+  }
+
+  .dex-card .tcard-name {
+    letter-spacing: 0.02em;
+    padding-left: 0.3em;
+    padding-right: 0.3em;
+  }
+
+  .dex-delete {
+    right: -8px;
+  }
+
+  /* Nothing may stick out past the screen: iOS would zoom the page out. */
+  body::after {
+    left: 0;
+    right: 0;
+  }
+
+  .dex-top .actions {
+    width: 100%;
+  }
+
+  .dex-top .actions .btn {
+    flex: 1 1 auto;
+    min-height: 48px;
+  }
+
+  .arcade-dialog-body {
+    padding: 1.5rem 1.1rem 1.25rem;
   }
 }
 
