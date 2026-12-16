@@ -4,6 +4,9 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Battleground</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bungee&family=Rubik:wght@500;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css">
   <script src="battledex-storage.js" defer></script>
   <script src="app.js" defer></script>
@@ -11,23 +14,24 @@
 <body>
   <header class="site-header">
     <h1 class="logo">Battleground</h1>
-    <p class="tagline">Two fighters enter. One verdict leaves.</p>
+    <a class="btn btn-secondary btn-small" href="battledex.html">BattleDex</a>
   </header>
 
   <main>
     <!-- View 1: input form (the only view visible on load) -->
     <section id="view-form" class="view" aria-labelledby="form-heading">
-      <h2 id="form-heading" class="view-heading" tabindex="-1">Choose your fighters</h2>
+      <h2 id="form-heading" class="view-heading view-title" tabindex="-1">Who would win?</h2>
+      <p class="lede">Type two fighters. Get a verdict and a trading card for each.</p>
 
       <form id="fight-form" novalidate>
-        <div class="matchup">
+        <div class="duel">
           <div class="field field-a">
             <label for="fighter-a">Fighter A</label>
             <input id="fighter-a" name="fighterA" type="text" autocomplete="off"
                    placeholder="e.g. Captain Thunderbeard">
           </div>
 
-          <span class="vs" aria-hidden="true">VS</span>
+          <span class="vs vs-badge" aria-hidden="true">VS</span>
 
           <div class="field field-b">
             <label for="fighter-b">Fighter B</label>
@@ -38,48 +42,94 @@
 
         <p id="form-error" class="form-error" role="alert"></p>
 
-        <button type="submit" class="btn btn-primary">Fight!</button>
+        <button type="submit" class="btn btn-primary btn-big">Fight!</button>
       </form>
-
-      <a class="btn btn-secondary" href="battledex.html">BattleDex</a>
     </section>
 
     <!-- View 2: loading -->
     <section id="view-loading" class="view" aria-labelledby="loading-heading" hidden>
-      <div class="loading" role="status">
-        <div class="spinner" aria-hidden="true"></div>
-        <h2 id="loading-heading" class="view-heading" tabindex="-1">Fighting...</h2>
-        <p id="loading-message" class="muted" aria-hidden="true">The judges are watching closely.</p>
-      </div>
-    </section>
+      <h2 id="loading-heading" class="view-heading view-title" tabindex="-1">Fighting...</h2>
 
-    <!-- View 3: result (fake content for now) -->
-    <section id="view-result" class="view" aria-labelledby="result-heading" hidden>
-      <h2 id="result-heading" class="view-heading" tabindex="-1">The verdict</h2>
-
-      <div class="matchup">
-        <article id="card-a" class="fighter-card card-a is-winner">
-          <img id="art-a" class="fighter-art" src="img/placeholder.svg" alt="Art for Captain Thunderbeard" width="256" height="256">
-          <p id="art-note-a" class="art-note" hidden></p>
-          <h3 id="name-a" class="fighter-name">Captain Thunderbeard</h3>
-          <button type="button" id="save-a" class="btn btn-small btn-secondary" hidden>Save to BattleDex</button>
-          <p id="save-note-a" class="save-note" role="status"></p>
-          <span class="winner-badge">Winner</span>
-        </article>
+      <div class="matchup" aria-hidden="true">
+        <div class="fighter-slot">
+          <article class="tcard card-a card-back">
+            <h3 id="loading-name-a" class="tcard-name">Fighter A</h3>
+            <div class="tcard-art"><span class="card-back-mark">?</span></div>
+            <div class="tcard-move">
+              <p class="move-name">Secret move</p>
+              <p class="move-desc">Revealed after the bell.</p>
+            </div>
+          </article>
+        </div>
 
         <span class="vs" aria-hidden="true">VS</span>
 
-        <article id="card-b" class="fighter-card card-b">
-          <img id="art-b" class="fighter-art" src="img/placeholder.svg" alt="Art for The Velvet Kraken" width="256" height="256">
-          <p id="art-note-b" class="art-note" hidden></p>
-          <h3 id="name-b" class="fighter-name">The Velvet Kraken</h3>
-          <button type="button" id="save-b" class="btn btn-small btn-secondary" hidden>Save to BattleDex</button>
-          <p id="save-note-b" class="save-note" role="status"></p>
-          <span class="winner-badge">Winner</span>
-        </article>
+        <div class="fighter-slot">
+          <article class="tcard card-b card-back">
+            <h3 id="loading-name-b" class="tcard-name">Fighter B</h3>
+            <div class="tcard-art"><span class="card-back-mark">?</span></div>
+            <div class="tcard-move">
+              <p class="move-name">Secret move</p>
+              <p class="move-desc">Revealed after the bell.</p>
+            </div>
+          </article>
+        </div>
+      </div>
+
+      <div class="loading" role="status">
+        <p id="loading-message" class="loading-message">The judges are watching closely.</p>
+        <div class="loading-line" aria-hidden="true"></div>
+      </div>
+    </section>
+
+    <!-- View 3: result. The three-part trading cards are filled in by fillResult(). -->
+    <section id="view-result" class="view" aria-labelledby="result-heading" hidden>
+      <h2 id="result-heading" class="view-heading view-title" tabindex="-1">Round over!</h2>
+
+      <div class="matchup">
+        <div class="fighter-slot">
+          <article id="card-a" class="fighter-card tcard card-a is-winner">
+            <span class="winner-badge">Winner</span>
+            <h3 id="name-a" class="tcard-name fighter-name">Captain Thunderbeard</h3>
+            <div class="tcard-art">
+              <img id="art-a" class="fighter-art" src="img/placeholder.svg" alt="Art for Captain Thunderbeard" width="256" height="256">
+              <p id="art-note-a" class="art-note" hidden></p>
+            </div>
+            <div class="tcard-move">
+              <p id="move-name-a" class="move-name">Thunder Beard Whip</p>
+              <p id="move-desc-a" class="move-desc">Soaks everyone in the front row, including the referee.</p>
+            </div>
+          </article>
+          <div class="save-controls">
+            <button type="button" id="save-a" class="btn btn-small btn-secondary" hidden>Save to BattleDex</button>
+            <p id="save-note-a" class="save-note" role="status"></p>
+          </div>
+        </div>
+
+        <span class="vs" aria-hidden="true">VS</span>
+
+        <div class="fighter-slot">
+          <article id="card-b" class="fighter-card tcard card-b">
+            <span class="winner-badge">Winner</span>
+            <h3 id="name-b" class="tcard-name fighter-name">The Velvet Kraken</h3>
+            <div class="tcard-art">
+              <img id="art-b" class="fighter-art" src="img/placeholder.svg" alt="Art for The Velvet Kraken" width="256" height="256">
+              <p id="art-note-b" class="art-note" hidden></p>
+            </div>
+            <div class="tcard-move">
+              <p id="move-name-b" class="move-name">Velvet Hug</p>
+              <p id="move-desc-b" class="move-desc">Smothers opponents in unreasonable levels of comfort.</p>
+            </div>
+          </article>
+          <div class="save-controls">
+            <button type="button" id="save-b" class="btn btn-small btn-secondary" hidden>Save to BattleDex</button>
+            <p id="save-note-b" class="save-note" role="status"></p>
+          </div>
+        </div>
       </div>
 
       <div class="verdict-box">
+        <span class="verdict-tab">The verdict</span>
         <p class="verdict-winner"><strong id="verdict-winner-name">Captain Thunderbeard</strong> wins!</p>
         <p id="verdict-explanation" class="verdict-explanation">
           The Velvet Kraken had reach and an unsettling amount of charm, but Captain
@@ -89,19 +139,37 @@
       </div>
 
       <div class="actions">
-        <button type="button" id="fight-again" class="btn btn-primary">Fight again</button>
-        <a class="btn btn-secondary" href="battledex.html">BattleDex</a>
+        <button type="button" id="fight-again" class="btn btn-primary btn-big">Fight again</button>
+        <a class="btn btn-secondary btn-big" href="battledex.html">BattleDex</a>
       </div>
     </section>
 
-    <!-- View 4: error (fake content for now) -->
+    <!-- View 4: error -->
     <section id="view-error" class="view" aria-labelledby="error-heading" hidden>
-      <div class="error-box">
-        <h2 id="error-heading" class="view-heading" tabindex="-1">The fight was called off</h2>
-        <p id="error-message">Something went wrong while judging this fight. Please try again.</p>
-      </div>
+      <div class="error-layout">
+        <div class="fighter-slot error-card" aria-hidden="true">
+          <article class="tcard card-error">
+            <h3 class="tcard-name">K.O.'d referee</h3>
+            <div class="tcard-art">
+              <svg viewBox="0 0 200 240" class="ko-art" focusable="false"><rect width="200" height="240" fill="#f2b230"/><path d="M62 78 L74 36 L92 70Z M108 70 L126 36 L138 78Z" fill="#ff4a3d" stroke="#0b0618" stroke-width="5" stroke-linejoin="round"/><ellipse cx="100" cy="150" rx="74" ry="78" fill="#8f6cff" stroke="#0b0618" stroke-width="5"/><ellipse cx="100" cy="182" rx="42" ry="36" fill="#c9b6ff"/><path d="M62 112 L90 144 M90 112 L62 144 M110 112 L138 144 M138 112 L110 144" stroke="#0b0618" stroke-width="8" stroke-linecap="round"/><path d="M80 176 Q100 160 120 176" fill="none" stroke="#0b0618" stroke-width="6" stroke-linecap="round"/></svg>
+            </div>
+            <div class="tcard-move">
+              <p class="move-name">Whistle of doom</p>
+              <p class="move-desc">Blew it so hard it stopped working.</p>
+            </div>
+          </article>
+        </div>
 
-      <button type="button" id="try-again" class="btn btn-primary">Try again</button>
+        <div class="error-box">
+          <p class="error-tag">Technical foul</p>
+          <h2 id="error-heading" class="view-heading view-title" tabindex="-1">The fight was called off</h2>
+          <p id="error-message" class="error-message">Something went wrong while judging this fight. Please try again.</p>
+          <div class="actions">
+            <button type="button" id="try-again" class="btn btn-primary btn-big">Try again</button>
+          </div>
+          <p class="continue" aria-hidden="true">Continue?</p>
+        </div>
+      </div>
     </section>
   </main>
 </body>

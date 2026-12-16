@@ -1,5 +1,5 @@
 // Battleground - runs one fight from one browser request.
-// Stage 3: rate limit → input checks → Claude verdict + one OpenAI image per
+// Stage 3 (+ moves): rate limit → input checks → Claude verdict + one OpenAI image per
 // fighter, all three running in parallel and returned as one combined response.
 
 import fs from 'node:fs';
@@ -15,6 +15,8 @@ const MODEL = 'claude-sonnet-5-5';
 
 const MAX_NAME_LENGTH = 40; // same limit as the form in public/app.js
 const MAX_EXPLANATION_LENGTH = 600; // fits 2–4 sentences
+const MAX_MOVE_NAME_LENGTH = 24; // at most 3 short words
+const MAX_MOVE_DESCRIPTION_LENGTH = 80; // one short funny sentence (8–12 words)
 
 // Image model: the fast one. Square, at the smallest size the docs allow for
 // custom sizes (both sides a multiple of 16, at least 655,360 pixels total).
@@ -39,9 +41,17 @@ const RATE_LIMIT = 5; // fights...
 const RATE_WINDOW_MS = 60_000; // ...per minute, per IP
 
 // The verdict shape, enforced by the API's structured output.
+// One signature move per fighter comes back in the same call as the verdict.
+const MoveSchema = z.object({
+  name: z.string(),
+  description: z.string(),
+});
+
 const VerdictSchema = z.object({
   winner: z.enum(['A', 'B']),
   explanation: z.string(),
+  moveA: MoveSchema,
+  moveB: MoveSchema,
 });
 
 // Log whether the keys are visible, never the keys themselves.
@@ -118,7 +128,7 @@ function checkName(value, label) {
 
 class VerdictError extends Error {}
 
-/** Ask Claude who wins. Returns { winner, explanation } or throws. */
+/** Ask Claude who wins. Returns { winner, explanation, moveA, moveB } or throws. */
 async function judgeFight(fighterA, fighterB) {
   // Missing key: only the verdict fails, the art can still come back.
   if (!anthropic) throw new VerdictError('ANTHROPIC_API_KEY is not set');
@@ -144,13 +154,15 @@ async function judgeFight(fighterA, fighterB) {
 /**
  * Server-side check of Claude's output, so off-script output never reaches
  * the page: exactly the expected fields, a valid slot, and a non-empty
- * explanation under the length cap.
+ * explanation under the length cap. Those are the only things that can fail
+ * the verdict. Each fighter's move is checked on its own (see checkMove) and
+ * is shortened or dropped instead of failing the fight.
  */
 function checkVerdict(output) {
   if (!output || typeof output !== 'object') throw new VerdictError('no parsed output');
 
   const keys = Object.keys(output).sort().join(',');
-  if (keys !== 'explanation,winner') throw new VerdictError(`unexpected fields: ${keys}`);
+  if (keys !== 'explanation,moveA,moveB,winner') throw new VerdictError(`unexpected fields: ${keys}`);
 
   const { winner, explanation } = output;
   if (winner !== 'A' && winner !== 'B') throw new VerdictError('invalid winner');
@@ -160,7 +172,51 @@ function checkVerdict(output) {
   if (text === '') throw new VerdictError('empty explanation');
   if (text.length > MAX_EXPLANATION_LENGTH) throw new VerdictError('explanation too long');
 
-  return { winner, explanation: text };
+  return {
+    winner,
+    explanation: text,
+    moveA: checkMove(output.moveA, 'moveA'),
+    moveB: checkMove(output.moveB, 'moveB'),
+  };
+}
+
+/**
+ * One move: exactly { name, description }, both non-empty strings. A move that
+ * is too long is shortened at the last whole word with "…", never rejected. A
+ * move that is missing or malformed becomes null (the card shows "No move this
+ * time"). A bad move never fails the verdict: only the winner and the
+ * explanation can do that.
+ */
+function checkMove(move, label) {
+  if (!move || typeof move !== 'object' || typeof move.name !== 'string' || typeof move.description !== 'string') {
+    console.error(`[fight] ${label} dropped: missing or not made of strings`);
+    return null;
+  }
+
+  const name = shorten(move.name.trim(), MAX_MOVE_NAME_LENGTH);
+  const description = shorten(move.description.trim(), MAX_MOVE_DESCRIPTION_LENGTH);
+  if (name === '' || description === '') {
+    console.error(`[fight] ${label} dropped: empty`);
+    return null;
+  }
+
+  if (name !== move.name.trim() || description !== move.description.trim()) {
+    console.log(`[fight] ${label} was too long, shortened`);
+  }
+  return { name, description };
+}
+
+/**
+ * Keep text within max characters. Too long: cut at the last whole word and
+ * add "…" (the result, ellipsis included, is never longer than max). A single
+ * word with no space to cut at is cut at the limit.
+ */
+function shorten(text, max) {
+  if (text.length <= max) return text;
+  const room = text.slice(0, max - 1); // leave one character for the ellipsis
+  const lastSpace = room.lastIndexOf(' ');
+  const cut = lastSpace > 0 ? room.slice(0, lastSpace) : room;
+  return cut.replace(/[\s,;:.\-–—]+$/, '') + '…';
 }
 
 // ---------- Art (OpenAI) ----------

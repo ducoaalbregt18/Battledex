@@ -1,7 +1,9 @@
 // Battleground - frontend logic
 // Stage 1: views and input checks. Stage 3: a fight calls /api/fight and shows
 // the real verdict and the real art. Stage 4: saving fighters to the BattleDex
-// (the BattleDex itself is its own page, battledex.html).
+// (the BattleDex itself is its own page, battledex.html). Each fighter also
+// gets a signature move from the verdict call, shown on its card.
+// Stage 6: the card and page markup got the arcade redesign (HTML + CSS only).
 
 const MAX_NAME_LENGTH = 40;
 const PLACEHOLDER_ART = 'img/placeholder.svg';
@@ -137,6 +139,8 @@ form.addEventListener('submit', (event) => {
 async function runFight(fighterA, fighterB) {
   // Double-submit guard: a fight is already running while the loading view shows.
   if (!document.getElementById('view-loading').hidden) return;
+  document.getElementById('loading-name-a').textContent = fighterA;
+  document.getElementById('loading-name-b').textContent = fighterB;
   showView('loading');
 
   let response;
@@ -177,6 +181,8 @@ async function runFight(fighterA, fighterB) {
     fighterB,
     winner: verdictOk ? verdict.winner : null,
     explanation: verdictOk ? verdict.explanation : null,
+    moveA: verdictOk ? BattleDexStorage.cleanMove(verdict.moveA) : null,
+    moveB: verdictOk ? BattleDexStorage.cleanMove(verdict.moveB) : null,
     artA: data.fighterA,
     artB: data.fighterB,
   };
@@ -193,11 +199,15 @@ async function runFight(fighterA, fighterB) {
  * artA and artB are optional and come straight from the API: { image } with a
  * base64 data URL, or { error: 'refused' | 'failed' }. Without a usable image
  * the card keeps the placeholder, plus a small note when art was expected.
- * Uses textContent only, so a fighter name can never be read as HTML.
+ * moveA and moveB are optional too: { name, description } for each fighter's
+ * signature move. Without one the card shows a short "no move" message.
+ * Uses textContent only, so a fighter name or a move can never be read as HTML.
  */
-function fillResult({ fighterA, fighterB, winner, explanation, artA, artB }) {
+function fillResult({ fighterA, fighterB, winner, explanation, artA, artB, moveA, moveB }) {
   document.getElementById('name-a').textContent = fighterA;
   document.getElementById('name-b').textContent = fighterB;
+  setMove('a', moveA);
+  setMove('b', moveB);
   // A fighter can only be saved when real art was drawn on its card.
   resetSaveControls('a', setArt('a', fighterA, artA));
   resetSaveControls('b', setArt('b', fighterB, artB));
@@ -211,6 +221,17 @@ function fillResult({ fighterA, fighterB, winner, explanation, artA, artB }) {
   document.getElementById('verdict-explanation').textContent = hasWinner
     ? explanation
     : "The judges threw their scorecards in the air and walked off! Fight again to get a ruling.";
+}
+
+// The move currently shown on each card, so saveFighter() saves exactly that.
+const shownMoves = { a: null, b: null };
+
+/** Show one fighter's signature move (textContent only), or a fallback line. */
+function setMove(side, move) {
+  const clean = BattleDexStorage.cleanMove(move);
+  shownMoves[side] = clean;
+  document.getElementById(`move-name-${side}`).textContent = clean ? clean.name : 'No move this time';
+  document.getElementById(`move-desc-${side}`).textContent = clean ? clean.description : 'The judge forgot to write one down.';
 }
 
 /**
@@ -262,10 +283,10 @@ function resetSaveControls(side, hasArt) {
   document.getElementById(`save-note-${side}`).textContent = '';
 }
 
-const THUMB_SIZE = 256;
-const THUMB_QUALITY = 0.7;
+const THUMB_SIZE = 480;
+const THUMB_QUALITY = 0.82;
 
-/** Shrink a data-URL image to ~256px and re-encode as WebP (JPEG fallback). */
+/** Shrink a data-URL image to ~480px and re-encode as WebP (JPEG fallback). */
 function compressImage(src) {
   return new Promise((resolve, reject) => {
     const img = new Image();
@@ -284,7 +305,7 @@ function compressImage(src) {
   });
 }
 
-/** Save the fighter on one result card. Stores only { id, label, image }. */
+/** Save the fighter on one result card. Stores { id, label, image, move }. */
 async function saveFighter(side) {
   const button = document.getElementById(`save-${side}`);
   const note = document.getElementById(`save-note-${side}`);
@@ -304,6 +325,7 @@ async function saveFighter(side) {
   const fighters = BattleDexStorage.load();
   const existing = fighters.findIndex((f) => f.label.toLowerCase() === label.toLowerCase());
   const entry = { id: BattleDexStorage.newId(), label, image };
+  if (shownMoves[side]) entry.move = shownMoves[side];
 
   if (existing !== -1) {
     const replace = window.confirm(`"${fighters[existing].label}" already has a spot in your BattleDex. Replace the old card?`);

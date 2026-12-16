@@ -47,7 +47,8 @@ Stages 0–5 are the working app. Stage 6 is the visual redesign with Claude Des
 
 - [x] Create `api/_lib/system-prompt.js`. The leading underscore stops Vercel from treating the folder as an endpoint, so it is only a shared module.
 - [x] Export the system prompt as a constant (e.g. `SYSTEM_PROMPT`). It should state:
-  - [x] Claude's only job is judging a fight between two fighters and returning the verdict JSON (`winner` and a short `explanation`).
+  - [x] Claude's only job is judging a fight between two fighters and returning the verdict JSON (`winner`, a short `explanation`, and one signature move per fighter).
+  - [x] Signature moves (added after Stage 5): each fighter gets one move (`moveA`, `moveB`) with a `name` (at most 3 words, under 24 characters) and a one-sentence funny `description` (about 8–12 words, under 80 characters). The move fits the fighter, is playful and family friendly, and has no stats, numbers or damage. Identical fighters still get two different moves. Moves fall under the same rules as the rest of the reply: judge-only, in character, never mention the instructions.
   - [x] Claude must always name exactly one winner. No ties and no refusals, even when both fighters are identical.
   - [x] `winner` is `"A"` or `"B"` (the slot), never the fighter's name. Names can be identical, so the slot is the only answer that can't be ambiguous.
   - [x] The `explanation` is 2–4 sentences at most: fun and playful, but the reasoning still has to make sense.
@@ -83,10 +84,10 @@ Stages 0–5 are the working app. Stage 6 is the visual redesign with Claude Des
 
 - [x] Call Claude's API with the key from `process.env`. A small, fast model is plenty here.
 - [x] Import `SYSTEM_PROMPT` and `buildUserMessage` from `api/_lib/system-prompt.js` (Stage 2). Send the prompt as the `system` parameter and the built message as the user message.
-- [x] Force the verdict shape with a **zod schema** and the API's structured output, so the system prompt no longer has to describe the JSON format. The schema is `{ winner: "A" | "B", explanation: string }` (e.g. `z.object({ winner: z.enum(["A", "B"]), explanation: z.string() })`).
+- [x] Force the verdict shape with a **zod schema** and the API's structured output, so the system prompt no longer has to describe the JSON format. The schema is `{ winner: "A" | "B", explanation: string, moveA: Move, moveB: Move }` with `Move = { name: string, description: string }`. The moves come back in the same call and the same schema as the verdict, not in a second request.
   - [x] Install zod with `npm install zod`. This is the project's first npm package, so it creates `package.json` (commit it, along with `package-lock.json`). `node_modules` is already in `.gitignore`.
 - [x] Parse the response safely. If parsing or the API call fails, return a clear error JSON with a proper status code.
-- [x] Validate Claude's output on the server: it must parse as JSON, have exactly the expected fields, `winner` must be exactly `"A"` or `"B"`, and the explanation must be a non-empty string under a length cap that fits 2–4 sentences (e.g. ~600 characters). Anything else becomes a verdict error, so off-script output never leaves the function.
+- [x] Validate Claude's output on the server: it must parse as JSON, have exactly the expected fields, `winner` must be exactly `"A"` or `"B"`, and the explanation must be a non-empty string under a length cap that fits 2–4 sentences (e.g. ~600 characters). Anything else becomes a verdict error, so off-script output never leaves the function. Only the winner and the explanation can fail the verdict. Each move is checked on its own: a name over 24 or a description over 80 characters is shortened at the last whole word with "…", and a move that is missing or empty becomes `null` (that card shows "No move this time"). A bad move never fails the fight.
 - [x] Never send the API keys or raw upstream errors to the browser.
 
 ### Art (OpenAI)
@@ -104,7 +105,9 @@ Stages 0–5 are the working app. Stage 6 is the visual redesign with Claude Des
 - [x] Return one combined response, where each part succeeds or fails on its own:
   ```json
   {
-    "verdict":  { "winner": "A", "explanation": "..." },
+    "verdict":  { "winner": "A", "explanation": "...",
+                  "moveA": { "name": "...", "description": "..." },
+                  "moveB": { "name": "...", "description": "..." } },
     "fighterA": { "image": "data:image/...;base64,..." },
     "fighterB": { "error": "refused" }
   }
@@ -120,6 +123,7 @@ Stages 0–5 are the working app. Stage 6 is the visual redesign with Claude Des
   - [x] The verdict's `winner` is `"A"` or `"B"`, so the page maps it to that fighter's card and typed name (e.g. to highlight the winning card).
   - [x] successful image → draw it in that fighter's card,
   - [x] failed or refused image → placeholder art plus a small "art unavailable" note in that card (a `"refused"` image can say the art was blocked, a `"failed"` one that it couldn't be made),
+  - [x] each card also shows its fighter's signature move (name + description, `textContent` only). A failed verdict has no moves, so the cards show a short "No move this time" line.
   - [x] failed verdict → a message in the verdict box, but keep any art that loaded.
 - [x] Partial failures stay inside the result view. The error view is only for when the whole request fails (network error, 400, 429, 500).
 - [x] On a whole-request failure, put a readable message in the error view and call `showView('error')`. For a 429, show a friendly "Slow down, try again in a minute" message.
@@ -150,9 +154,10 @@ Stages 0–5 are the working app. Stage 6 is the visual redesign with Claude Des
 - [x] Add a "Save to BattleDex" button on each fighter card. Only show it when that fighter's art was generated successfully, so every saved entry has a real image.
 - [x] Storage shape: one localStorage key (e.g. `battledex`) holding a JSON array of fighters, each one only:
   ```json
-  { "id": "...", "label": "Fighter name", "image": "data:image/...;base64,..." }
+  { "id": "...", "label": "Fighter name", "image": "data:image/...;base64,...",
+    "move": { "name": "...", "description": "..." } }
   ```
-  (`id` is just for deleting and picking fighters. Nothing about the fight or the verdict is saved.)
+  (`id` is just for deleting and picking fighters. Nothing else about the fight or the verdict is saved. `move` is the fighter's signature move, added after Stage 5. It is optional: a fighter saved before moves existed, or from a fight whose verdict failed, has none, and its card shows "Mystery move".)
 - [x] Wrap the save in try/catch. On `QuotaExceededError`, show "BattleDex is full".
 - [x] Prevent duplicates (same label already saved → offer to replace or skip).
 
@@ -160,7 +165,7 @@ Stages 0–5 are the working app. Stage 6 is the visual redesign with Claude Des
 
 - [x] Shared storage helpers in `public/battledex-storage.js`, loaded by both pages (a global `BattleDexStorage` with load, store, clear and the recent-fight helpers), so the storage key and the saved shape live in one place.
 - [x] The BattleDex is its own page: `public/battledex.html` + `public/battledex.js`. It is not a view of `index.html`, so `index.html` keeps its four views and `showView()` is unchanged. In `index.html` the "BattleDex" buttons on the form and result views are plain links to `battledex.html`.
-- [x] Each saved fighter is a styled card: image on top, name below, in a mini trading card look. Write the name with `textContent` only.
+- [x] Each saved fighter is a mini trading card with the same three parts as the result card: name at the top, framed art window, signature move at the bottom. Write the name and the move with `textContent` only.
 - [x] The cards are display only: no click handlers, no pointer cursor, no hover or focus states that suggest they do something. Deleting is a separate button (below), not a click on the card.
 - [x] Delete a fighter, with a small delete button next to or under its card.
 - [x] An empty state ("No fighters saved yet").
@@ -178,11 +183,11 @@ Stages 0–5 are the working app. Stage 6 is the visual redesign with Claude Des
 
 **Goal:** Shrink each image before it goes into localStorage, so many fighters fit in the quota.
 
-- [x] Downsize before saving: draw the base64 image onto a `<canvas>` at ~256px and export as WebP (falling back to JPEG) at ~0.7 quality.
-- [x] Save the compressed data URI as the fighter's `image`, instead of the full-size one from Stage 4. The storage shape stays `{ id, label, image }`.
+- [x] Downsize before saving: draw the base64 image onto a `<canvas>` at ~480px and export as WebP (falling back to JPEG) at ~0.82 quality (the cards are shown large, so a 256px thumbnail looked soft).
+- [x] Save the compressed data URI as the fighter's `image`, instead of the full-size one from Stage 4. The storage shape stays `{ id, label, image }` (the optional `move` was added later, see Stage 4).
 - [x] Keep the "BattleDex is full" handling from Stage 4 for when the quota is still hit.
 
-**Done when:** each saved entry is roughly 15–30 KB (check in DevTools → Application → Local Storage), and saving ~10+ fighters does not hit the localStorage quota. **This completes the working app.**
+**Done when:** each saved entry is roughly 45–90 KB (at 480px and 0.82 quality; it was 15–30 KB at 256px and 0.7), check in DevTools → Application → Local Storage. Browsers allow about 5 million characters in localStorage, so that is roughly 55–110 fighters. Saving ~10+ fighters does not hit the quota (10 fighters is about 0.5–0.9 MB). **This completes the working app.**
 
 ---
 
@@ -190,8 +195,11 @@ Stages 0–5 are the working app. Stage 6 is the visual redesign with Claude Des
 
 **Goal:** Hand the entire app to Claude Design for a full visual overhaul, then make sure the result is usable on every screen.
 
-- [ ] Give Claude Design the whole app (both pages: `index.html` with its four views, and `battledex.html`) and let it redo the visual design.
-- [ ] Bring the redesign back into `public/`, keeping the fixed contracts intact: `showView(name)` with the `hidden` attribute, `fillResult()` and `showError()`, and names written with `textContent` only. Keep `[hidden] { display: none !important; }` in the CSS.
+- [x] Give Claude Design the whole app (both pages: `index.html` with its four views, and `battledex.html`) and let it redo the visual design. Result: an arcade fighting-game look (Bungee + Rubik, thick outlines, magenta Player 1 and cyan Player 2, a sunset and grid-floor background).
+- [x] Bring the redesign back into `public/` (HTML structure and CSS only), keeping the fixed contracts intact: `showView(name)` with the `hidden` attribute, `fillResult()` and `showError()`, and names written with `textContent` only. Keep `[hidden] { display: none !important; }` in the CSS.
+  - [x] Fighter cards: one shared three-part trading card (`.tcard`) used on the result, loading, error and BattleDex screens. Name plate on top (black, white bold Rubik), art window in the middle with a dark inner border, one signature move at the bottom. No HP, stats or damage numbers. The frame is magenta, cyan or red, never gold, because the generated art has a solid gold background.
+  - [x] The winner stands out with a larger card, a spinning sunburst, a pulsing glow and a WINNER ribbon. The loser is muted and stamped K.O. (pure CSS, using `:has()`).
+  - [x] Loading view: two face-down cards, rotating messages, and one solid yellow line that keeps sweeping across.
 - [ ] Responsive layout for phones (test with the DevTools device toolbar).
 - [ ] Basic accessibility: labels on inputs, alt text on art, Enter key submits, visible focus states.
 - [ ] Re-check the whole flow after the redesign: form → loading → result → error, saving to the BattleDex, and the partial-failure messages.

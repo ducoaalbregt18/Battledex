@@ -1,17 +1,27 @@
+/* Battleground: arcade fighting-game look.
+   Display type is Bungee (titles, buttons). Card names and moves use bold Rubik
+   so they stay sharp at small sizes. Player 1 is magenta, player 2 is cyan.
+   Card frames are never gold, because the generated art has a gold background. */
+
 /* ---------- Base ---------- */
 
 :root {
-  --bg: #12131c;
-  --surface: #1c1e2b;
-  --surface-2: #23263a;
-  --border: #33374f;
-  --text: #eceef7;
-  --muted: #9a9fbd;
-  --accent: #ffb020;
-  --fighter-a: #ff5a5f;
-  --fighter-b: #3ea6ff;
-  --danger: #ff6b6b;
-  --radius: 12px;
+  --ink: #0b0618;
+  --bg: #150a33;
+  --panel: #2a1260;
+  --panel-2: #3a2a6e;
+  --magenta: #ff2e88;
+  --magenta-text: #ff7ab5; /* lighter, for text on dark panels */
+  --cyan: #22e6ff;
+  --yellow: #ffd426;
+  --red: #ff4a3d;
+  --red-deep: #d62b1f;
+  --cream: #fff4d6;
+  --paper: #f3eeff;
+  --text: #fff4d6;
+  --muted: #d9cffa;
+  --display: Bungee, "Arial Black", Impact, sans-serif;
+  --body: Rubik, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
 }
 
 /* Views are toggled with the hidden attribute. This rule makes sure no other
@@ -27,41 +37,84 @@
 }
 
 body {
+  position: relative;
   margin: 0;
   min-height: 100vh;
-  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  overflow-x: hidden;
+  font-family: var(--body);
+  font-weight: 500;
   line-height: 1.5;
   color: var(--text);
-  background: radial-gradient(circle at top, #1f2236 0%, var(--bg) 60%);
+  background: radial-gradient(ellipse at 50% 0%, #4a1a8f 0%, transparent 65%), linear-gradient(#1a0b3d, #0f0626);
+  background-attachment: fixed;
+}
+
+/* Retro sunset behind the page. */
+body::before {
+  content: "";
+  position: fixed;
+  left: 50%;
+  top: 60px;
+  z-index: -2;
+  width: 440px;
+  height: 440px;
+  margin-left: -220px;
+  border-radius: 50%;
+  background: linear-gradient(var(--yellow), var(--magenta));
+  opacity: 0.4;
+  -webkit-mask-image: repeating-linear-gradient(180deg, #000 0 22px, transparent 22px 28px);
+  mask-image: repeating-linear-gradient(180deg, #000 0 22px, transparent 22px 28px);
+  pointer-events: none;
+}
+
+/* Perspective grid floor. */
+body::after {
+  content: "";
+  position: fixed;
+  left: -30%;
+  right: -30%;
+  bottom: -120px;
+  z-index: -1;
+  height: 480px;
+  background-image:
+    linear-gradient(rgba(255, 46, 136, 0.55) 2px, transparent 2px),
+    linear-gradient(90deg, rgba(255, 46, 136, 0.55) 2px, transparent 2px);
+  background-size: 64px 64px;
+  transform: perspective(420px) rotateX(62deg);
+  transform-origin: 50% 100%;
+  -webkit-mask-image: linear-gradient(transparent, #000 70%);
+  mask-image: linear-gradient(transparent, #000 70%);
+  pointer-events: none;
 }
 
 main {
-  max-width: 760px;
+  max-width: 1100px;
   margin: 0 auto;
-  padding: 0 1rem 3rem;
+  padding: 0 1.25rem 4rem;
 }
 
 /* ---------- Header ---------- */
 
 .site-header {
-  text-align: center;
-  padding: 2.5rem 1rem 1.5rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 1.25rem 1.25rem 0.5rem;
 }
 
 .logo {
   margin: 0;
-  font-size: clamp(2rem, 6vw, 3rem);
-  letter-spacing: 0.04em;
+  font-family: var(--display);
+  font-weight: 400;
+  font-size: clamp(1.4rem, 4vw, 1.75rem);
+  letter-spacing: 0.06em;
   text-transform: uppercase;
-  background: linear-gradient(90deg, var(--fighter-a), var(--accent), var(--fighter-b));
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-}
-
-.tagline {
-  margin: 0.25rem 0 0;
-  color: var(--muted);
+  color: var(--yellow);
+  text-shadow: 3px 3px 0 var(--ink), 5px 5px 0 var(--magenta);
 }
 
 /* ---------- Views ---------- */
@@ -70,16 +123,12 @@ main {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 1.5rem;
-  padding: 2rem 1.5rem;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
+  gap: 1.75rem;
+  padding: 1.5rem 0 0;
 }
 
 .view-heading {
   margin: 0;
-  font-size: 1.5rem;
   text-align: center;
 }
 
@@ -87,338 +136,812 @@ main {
   outline: none;
 }
 
-.muted {
-  color: var(--muted);
-  margin: 0;
+.view-title {
+  font-family: var(--display);
+  font-weight: 400;
+  font-size: clamp(2.4rem, 6.5vw, 4.5rem);
+  line-height: 1;
+  color: var(--cream);
+  text-shadow: 4px 4px 0 var(--magenta), 8px 8px 0 var(--ink);
 }
 
-/* ---------- Matchup layout (form + result) ---------- */
-
-#fight-form {
-  width: 100%;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 1rem;
-}
-
-.matchup {
-  width: 100%;
-  display: grid;
-  grid-template-columns: 1fr auto 1fr;
-  align-items: center;
-  gap: 1rem;
-}
-
-.vs {
-  font-weight: 800;
+.lede {
+  margin: -0.5rem 0 0;
+  max-width: 34rem;
+  text-align: center;
   font-size: 1.25rem;
-  color: var(--accent);
+  line-height: 1.4;
+  color: var(--cream);
+}
+
+.muted {
+  margin: 0;
+  color: var(--muted);
 }
 
 /* ---------- Form ---------- */
 
+#fight-form {
+  width: 100%;
+  max-width: 620px;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.75rem;
+  padding: 1.75rem 1.75rem 2rem;
+  background: var(--panel);
+  border: 4px solid var(--ink);
+  border-radius: 22px;
+  box-shadow: 0 0 0 3px var(--cream), 10px 10px 0 3px var(--ink);
+}
+
+.duel {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+
 .field {
   display: flex;
   flex-direction: column;
-  gap: 0.4rem;
+  gap: 0.5rem;
 }
 
 .field label {
-  font-weight: 600;
+  font-family: var(--display);
   font-size: 0.9rem;
 }
 
-.field-a label { color: var(--fighter-a); }
-.field-b label { color: var(--fighter-b); }
+.field-a label { color: var(--magenta-text); }
+.field-b label { color: var(--cyan); }
 
 .field input {
   width: 100%;
-  padding: 0.75rem 0.9rem;
-  font: inherit;
-  color: var(--text);
-  background: var(--surface-2);
-  border: 2px solid var(--border);
-  border-radius: 8px;
+  height: 60px;
+  padding: 0 1.1rem;
+  font: 700 1.35rem var(--body);
+  color: var(--ink);
+  background: var(--cream);
+  border: 4px solid var(--ink);
+  border-radius: 12px;
+  box-shadow: inset 0 -5px 0 #e3d3a0;
 }
 
-.field-a input:focus { border-color: var(--fighter-a); outline: none; }
-.field-b input:focus { border-color: var(--fighter-b); outline: none; }
+.field input::placeholder {
+  color: #6b5b8e;
+  font-weight: 500;
+}
+
+.field input:focus {
+  outline: 4px solid var(--cyan);
+  outline-offset: 3px;
+}
 
 .field input[aria-invalid="true"] {
-  border-color: var(--danger);
+  border-color: var(--red-deep);
+}
+
+.vs {
+  font-family: var(--display);
+  font-size: clamp(2.2rem, 5vw, 3.5rem);
+  line-height: 1;
+  color: var(--yellow);
+  text-shadow: 4px 4px 0 var(--ink), 6px 6px 0 var(--magenta);
+  transform: rotate(-6deg);
+}
+
+.vs-badge {
+  align-self: center;
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 64px;
+  height: 64px;
+  margin: -6px 0 -2px;
+  font-size: 1.5rem;
+  color: var(--ink);
+  text-shadow: none;
+  background: var(--yellow);
+  border: 4px solid var(--ink);
+  border-radius: 50%;
+  box-shadow: 0 0 0 3px var(--cream);
 }
 
 .form-error {
   min-height: 1.5em; /* reserve space so the layout doesn't jump */
   margin: 0;
-  color: var(--danger);
+  font-weight: 700;
+  color: var(--red);
   text-align: center;
 }
 
 /* ---------- Buttons ---------- */
 
 .btn {
-  padding: 0.8rem 2.25rem;
-  font: inherit;
-  font-weight: 700;
-  border: none;
-  border-radius: 999px;
-  cursor: pointer;
-}
-
-a.btn {
-  display: inline-block;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  padding: 0 1.5rem;
+  font-family: var(--display);
+  font-size: 1rem;
+  line-height: 1.1;
   text-align: center;
   text-decoration: none;
+  cursor: pointer;
+  color: var(--ink);
+  background: var(--cyan);
+  border: 4px solid var(--ink);
+  border-radius: 12px;
+  box-shadow: 0 0 0 3px var(--cream), 6px 6px 0 3px var(--ink);
+  transition: transform 0.08s;
 }
 
-.btn-primary {
-  color: #1a1200;
-  background: var(--accent);
+.btn:hover:not(:disabled) {
+  transform: translate(-2px, -2px);
 }
 
-.btn-primary:hover {
-  filter: brightness(1.1);
+.btn:active:not(:disabled) {
+  transform: translate(3px, 3px);
 }
 
 .btn:focus-visible {
-  outline: 3px solid var(--text);
-  outline-offset: 3px;
+  outline: 4px solid var(--cyan);
+  outline-offset: 5px;
+}
+
+.btn-primary {
+  background: var(--yellow);
+  box-shadow: 0 0 0 3px var(--cream), 6px 6px 0 3px var(--magenta);
 }
 
 .btn-secondary {
-  color: var(--text);
-  background: var(--surface-2);
-  border: 2px solid var(--border);
-}
-
-.btn-secondary:hover:not(:disabled) {
-  border-color: var(--accent);
+  background: var(--cyan);
 }
 
 .btn-secondary:disabled {
-  opacity: 0.6;
+  color: #c9bdf0;
+  background: var(--panel-2);
+  border-style: dashed;
+  box-shadow: none;
   cursor: default;
 }
 
+.btn-danger {
+  color: #fff;
+  background: var(--red-deep);
+}
+
 .btn-small {
-  padding: 0.4rem 1rem;
+  min-height: 44px;
+  padding: 0 1.1rem;
   font-size: 0.85rem;
 }
 
-.btn-danger {
-  color: var(--danger);
-  background: transparent;
-  border: 2px solid var(--danger);
+.btn-big {
+  min-height: 60px;
+  padding: 0 2.25rem;
+  font-size: 1.5rem;
 }
 
-.btn-danger:hover {
-  background: rgba(255, 107, 107, 0.12);
+#fight-form .btn-big {
+  min-height: 68px;
+  margin-top: 0.75rem;
+  font-size: 2rem;
+  letter-spacing: 0.1em;
+  border-radius: 16px;
 }
 
 .actions {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  gap: 0.75rem;
+  gap: 1.25rem;
 }
 
 .save-note {
   margin: 0;
   min-height: 1.2em;
-  font-size: 0.8rem;
+  font-size: 0.85rem;
   color: var(--muted);
   text-align: center;
+}
+
+/* ---------- Trading card (result, loading, error and BattleDex) ----------
+   Three parts only: fighter name, framed art window, one signature move.
+   Sizes are in em, so a card scales with the font-size of its container.
+   The frame color comes from --frame (magenta, cyan or red). */
+
+.tcard {
+  --frame: var(--magenta);
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 0.65em;
+  padding: 0.65em;
+  background: var(--frame);
+  border: 0.3em solid var(--ink);
+  border-radius: 1.1em;
+  box-shadow: 0 0 0 0.18em var(--cream);
+}
+
+.card-a { --frame: var(--magenta); }
+.card-b { --frame: var(--cyan); }
+.card-error { --frame: var(--red); }
+
+.tcard-name {
+  margin: 0;
+  padding: 0.5em 0.6em;
+  font: 700 1.2em/1.2 var(--body);
+  letter-spacing: 0.06em;
+  text-align: center;
+  text-transform: uppercase;
+  color: #fff;
+  background: var(--ink);
+  border: 0.15em solid var(--ink);
+  border-radius: 0.55em;
+  overflow-wrap: anywhere;
+}
+
+/* The art window: a dark inner border, never gold. */
+.tcard-art {
+  position: relative;
+  aspect-ratio: 10 / 11;
+  overflow: hidden;
+  background: var(--ink);
+  border: 0.4em solid var(--ink);
+  border-radius: 0.5em;
+  box-shadow: 0 0 0 0.2em var(--paper);
+}
+
+.tcard-art img,
+.tcard-art svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.art-note {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  margin: 0;
+  padding: 0.5em 0.7em;
+  font-size: 0.85em;
+  font-weight: 700;
+  line-height: 1.35;
+  text-align: center;
+  color: var(--paper);
+  background: rgba(11, 6, 24, 0.88);
+}
+
+.tcard-move {
+  padding: 0.5em 0.7em 0.6em;
+  background: var(--paper);
+  border: 0.15em solid var(--ink);
+  border-radius: 0.55em;
+}
+
+.move-name {
+  margin: 0;
+  font: 700 1em/1.2 var(--body);
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+
+.move-desc {
+  margin: 0.25em 0 0;
+  font-size: 0.9em;
+  font-weight: 500;
+  line-height: 1.35;
+  color: #2a1260;
+  overflow-wrap: anywhere;
 }
 
 /* ---------- Loading ---------- */
 
 .loading {
+  width: 100%;
+  max-width: 640px;
+  padding: 1.5rem 1.75rem 1.75rem;
+  background: var(--ink);
+  border: 4px solid var(--cyan);
+  border-radius: 18px;
+  box-shadow: 0 0 0 3px var(--cream), 8px 8px 0 3px var(--magenta);
+}
+
+.loading-message {
+  margin: 0 0 1.25rem;
+  min-height: 2.6em;
   display: flex;
-  flex-direction: column;
   align-items: center;
-  gap: 0.75rem;
-  padding: 2rem 0;
+  justify-content: center;
+  text-align: center;
+  font-family: var(--display);
+  font-size: clamp(1.05rem, 3vw, 1.5rem);
+  line-height: 1.3;
+  color: var(--yellow);
 }
 
-.spinner {
-  width: 56px;
-  height: 56px;
-  border: 5px solid var(--border);
-  border-top-color: var(--fighter-a);
-  border-right-color: var(--fighter-b);
+/* One solid yellow line that sweeps across the track, over and over. */
+.loading-line {
+  position: relative;
+  height: 8px;
+  overflow: hidden;
+  background: var(--panel-2);
+  border-radius: 99px;
+}
+
+.loading-line::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: -40%;
+  width: 40%;
+  background: var(--yellow);
+  border-radius: 99px;
+  box-shadow: 0 0 14px 2px var(--yellow);
+  animation: sweep 1.4s linear infinite;
+}
+
+@keyframes sweep {
+  to { left: 100%; }
+}
+
+.card-back {
+  font-size: 0.85rem;
+  animation: shuffle-a 1.6s ease-in-out infinite;
+}
+
+.card-b.card-back {
+  animation-name: shuffle-b;
+}
+
+.card-back .tcard-art {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: repeating-linear-gradient(45deg, #5a1fa8 0 12px, #3d1480 12px 24px);
+}
+
+.card-back-mark {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 4.5em;
+  height: 4.5em;
+  font-family: var(--display);
+  font-size: 2.8em;
+  color: var(--ink);
+  background: var(--cream);
+  border: 0.15em solid var(--ink);
   border-radius: 50%;
-  animation: spin 0.9s linear infinite;
 }
 
-@keyframes spin {
-  to { transform: rotate(360deg); }
+@keyframes shuffle-a {
+  0%, 100% { transform: rotate(-8deg) translateY(0); }
+  50% { transform: rotate(-3deg) translateY(-14px); }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .spinner { animation-duration: 3s; }
+@keyframes shuffle-b {
+  0%, 100% { transform: rotate(8deg) translateY(-14px); }
+  50% { transform: rotate(3deg) translateY(0); }
 }
 
 /* ---------- Result ---------- */
 
-.fighter-card {
+.matchup {
+  width: 100%;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: end;
+  justify-items: center;
+  gap: 1.5rem;
+}
+
+.matchup > .vs {
+  align-self: center;
+}
+
+.fighter-slot {
   position: relative;
+  width: 100%;
+  max-width: 300px;
+  font-size: 1rem;
+}
+
+.matchup .fighter-slot {
+  margin-top: 2.5rem; /* room for the winner ribbon */
+}
+
+.tcard.fighter-card {
+  z-index: 1;
+}
+
+.save-controls {
+  position: relative;
+  z-index: 1;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 0.6rem;
-  padding: 1rem;
-  background: var(--surface-2);
-  border: 2px solid var(--border);
-  border-radius: var(--radius);
+  gap: 0.5rem;
+  margin-top: 1.5rem;
 }
 
-.card-a { border-color: var(--fighter-a); }
-.card-b { border-color: var(--fighter-b); }
-
-.fighter-art {
+.save-controls .btn {
   width: 100%;
-  max-width: 256px;
-  height: auto;
-  aspect-ratio: 1;
-  object-fit: cover;
-  border-radius: 8px;
 }
 
-.art-note {
-  margin: 0;
-  font-size: 0.8rem;
-  color: var(--muted);
-  text-align: center;
+/* The winner: bigger card, spinning sunburst, pulsing glow, a red ribbon. */
+.matchup .fighter-slot:has(.is-winner) {
+  max-width: 340px;
 }
 
-.fighter-name {
-  margin: 0;
-  font-size: 1.1rem;
-  text-align: center;
-  overflow-wrap: anywhere;
+.fighter-slot:has(.is-winner)::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 38%;
+  z-index: 0;
+  width: 680px;
+  height: 680px;
+  margin: -340px 0 0 -340px;
+  border-radius: 50%;
+  background: repeating-conic-gradient(rgba(255, 212, 38, 0.42) 0 7deg, transparent 7deg 15deg);
+  -webkit-mask-image: radial-gradient(circle, #000 25%, transparent 68%);
+  mask-image: radial-gradient(circle, #000 25%, transparent 68%);
+  animation: spin 30s linear infinite;
+  pointer-events: none;
 }
 
 .winner-badge {
   display: none;
   position: absolute;
-  top: -0.8rem;
-  padding: 0.15rem 0.8rem;
-  font-size: 0.8rem;
-  font-weight: 800;
+  top: -2.1em;
+  left: 50%;
+  z-index: 2;
+  padding: 0.15em 0.8em;
+  font-family: var(--display);
+  font-size: 1.5em;
   text-transform: uppercase;
-  color: #1a1200;
-  background: var(--accent);
-  border-radius: 999px;
-}
-
-.fighter-card.is-winner {
-  box-shadow: 0 0 0 3px var(--accent), 0 0 24px rgba(255, 176, 32, 0.35);
+  color: var(--ink);
+  background: var(--red);
+  border: 0.15em solid var(--ink);
+  border-radius: 0.4em;
+  box-shadow: 0 0 0 0.12em var(--cream);
+  transform: translateX(-50%) rotate(-4deg);
+  animation: ribbon 1.4s ease-in-out infinite;
 }
 
 .fighter-card.is-winner .winner-badge {
   display: block;
 }
 
+.fighter-card.is-winner {
+  animation: glow 1.6s ease-in-out infinite, bob 2.4s ease-in-out infinite;
+}
+
+.winner-badge::after {
+  content: "!";
+}
+
+/* The loser (only when there is a winner): muted, tilted, stamped K.O. */
+.matchup:has(.is-winner) .fighter-card:not(.is-winner) {
+  filter: saturate(0.6) brightness(0.85);
+  transform: rotate(2deg) scale(0.94);
+}
+
+.matchup:has(.is-winner) .fighter-card:not(.is-winner)::after {
+  content: "K.O.";
+  position: absolute;
+  top: -1.1em;
+  right: -0.8em;
+  z-index: 2;
+  padding: 0.1em 0.6em;
+  font-family: var(--display);
+  font-size: 1.4em;
+  color: #fff;
+  background: var(--red-deep);
+  border: 0.15em solid var(--ink);
+  border-radius: 0.35em;
+  box-shadow: 0 0 0 0.12em var(--cream);
+  transform: rotate(12deg);
+}
+
+@keyframes glow {
+  0%, 100% { box-shadow: 0 0 0 4px var(--cream), 0 0 30px 6px rgba(255, 212, 38, 0.65); }
+  50% { box-shadow: 0 0 0 4px var(--cream), 0 0 80px 22px rgba(255, 212, 38, 1); }
+}
+
+@keyframes bob {
+  50% { transform: translateY(-10px); }
+}
+
+@keyframes ribbon {
+  0%, 100% { transform: translateX(-50%) rotate(-4deg) scale(1); }
+  50% { transform: translateX(-50%) rotate(2deg) scale(1.08); }
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
 .verdict-box {
+  position: relative;
   width: 100%;
-  padding: 1.25rem 1.5rem;
-  background: var(--surface-2);
-  border-left: 4px solid var(--accent);
-  border-radius: 8px;
+  max-width: 900px;
+  margin-top: 1.25rem;
+  padding: 2.5rem 2rem 2rem;
+  background: var(--ink);
+  border: 4px solid var(--cyan);
+  border-radius: 18px;
+  box-shadow: 0 0 0 3px var(--cream), 10px 10px 0 3px var(--magenta);
+}
+
+.verdict-tab {
+  position: absolute;
+  top: -24px;
+  left: 28px;
+  padding: 0.3rem 1.1rem;
+  font-family: var(--display);
+  font-size: 1.1rem;
+  color: var(--ink);
+  background: var(--yellow);
+  border: 4px solid var(--ink);
+  border-radius: 10px;
+  box-shadow: 0 0 0 3px var(--cream);
 }
 
 .verdict-winner {
   margin: 0 0 0.5rem;
-  font-size: 1.2rem;
+  font-family: var(--display);
+  font-size: 1.3rem;
+  color: var(--yellow);
+}
+
+.verdict-winner strong {
+  font-weight: 400;
 }
 
 .verdict-explanation {
   margin: 0;
-  color: var(--muted);
+  font-size: 1.3rem;
+  line-height: 1.6;
+  color: var(--cream);
 }
 
 /* ---------- BattleDex ---------- */
 
-.dex-grid {
-  width: 100%;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+.view-wide {
+  align-items: stretch;
+}
+
+.view-wide .view-heading {
+  text-align: left;
+}
+
+.dex-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
   gap: 1.25rem;
 }
 
+.dex-count {
+  margin: 1rem 0 0;
+  min-height: 1.5em;
+  font-family: var(--display);
+  font-size: 1rem;
+  letter-spacing: 0.1em;
+  color: var(--yellow);
+}
+
+.dex-grid {
+  width: 100%;
+  margin: 1.5rem 0 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+  gap: 2.5rem 1.75rem;
+}
+
 .dex-item {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 0.6rem;
+  position: relative;
+  display: flex; /* so the card can fill the grid cell: every card in a row ends up the same height */
 }
 
 /* Mini trading card. Display only: no pointer cursor, no hover or focus styles. */
 .dex-card {
-  width: 100%;
-  padding: 0.4rem;
+  flex: 1;
   cursor: default;
-  background: linear-gradient(160deg, #3a3320, var(--surface-2));
-  border: 3px solid var(--accent);
-  border-radius: 10px;
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+  font-size: 0.85rem;
 }
 
-.dex-art {
-  display: block;
-  width: 100%;
-  height: auto;
-  aspect-ratio: 1;
-  object-fit: cover;
-  border-radius: 6px;
+.dex-item:nth-child(even) .dex-card {
+  --frame: var(--cyan);
 }
 
-.dex-name {
-  margin: 0.4rem 0 0.1rem;
-  font-size: 0.95rem;
-  font-weight: 700;
+.dex-card .tcard-name {
+  min-height: 2.6em;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Moves are short, so the box just fits its text. It only grows by a line or so
+   when a neighbour in the row is taller, so cards line up without empty space. */
+.dex-card .tcard-move {
+  flex: 1;
+}
+
+.dex-delete {
+  position: absolute;
+  top: -16px;
+  right: -14px;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  padding: 0 0 4px;
+  font: 700 1.8rem/1 var(--body);
+  color: #fff;
+  cursor: pointer;
+  background: var(--red-deep);
+  border: 4px solid var(--ink);
+  border-radius: 50%;
+  box-shadow: 0 0 0 3px var(--cream);
+}
+
+.dex-delete:focus-visible {
+  outline: 4px solid var(--cyan);
+  outline-offset: 4px;
+}
+
+.dex-footnote {
+  margin: 2.5rem 0 0;
   text-align: center;
-  overflow-wrap: anywhere;
+  font-size: 0.95rem;
+  color: var(--muted);
 }
 
 /* ---------- Error ---------- */
 
-.error-box {
+.error-layout {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 4rem;
   width: 100%;
-  padding: 1.25rem 1.5rem;
-  text-align: center;
-  background: rgba(255, 107, 107, 0.08);
-  border: 1px solid var(--danger);
+  padding-top: 1rem;
+}
+
+.error-card {
+  width: 250px;
+  flex: none;
+  font-size: 0.95rem;
+}
+
+.error-card .tcard {
+  animation: wobble 1.8s ease-in-out infinite;
+}
+
+@keyframes wobble {
+  0%, 100% { transform: rotate(-12deg); }
+  50% { transform: rotate(-6deg); }
+}
+
+.error-box {
+  flex: 1 1 380px;
+  max-width: 560px;
+  min-width: 0;
+}
+
+.error-box .view-title {
+  text-align: left;
+  text-shadow: 4px 4px 0 var(--red), 8px 8px 0 var(--ink);
+}
+
+.error-tag {
+  display: inline-block;
+  margin: 0 0 0.9rem;
+  padding: 0.35rem 0.9rem;
+  font-family: var(--display);
+  font-size: 0.85rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #fff;
+  background: var(--red-deep);
+  border: 3px solid var(--cream);
   border-radius: 8px;
 }
 
-.error-box .view-heading {
-  color: var(--danger);
-  margin-bottom: 0.5rem;
+.error-message {
+  margin: 1.25rem 0 0;
+  font-size: 1.3rem;
+  line-height: 1.5;
+  color: var(--cream);
 }
 
-.error-box p {
-  margin: 0;
+.error-box .actions {
+  justify-content: flex-start;
+  margin-top: 1.75rem;
+}
+
+.continue {
+  margin: 1.75rem 0 0;
+  font-family: var(--display);
+  font-size: 1.1rem;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--cyan);
+  animation: blink 1.2s steps(2) infinite;
+}
+
+@keyframes blink {
+  50% { opacity: 0; }
 }
 
 /* ---------- Small screens: stack fighters vertically ---------- */
 
-@media (max-width: 560px) {
+@media (max-width: 760px) {
   .matchup {
     grid-template-columns: 1fr;
-    justify-items: stretch;
+    align-items: center;
   }
 
-  .vs {
+  .fighter-slot,
+  .matchup .fighter-slot:has(.is-winner) {
+    max-width: 320px;
+  }
+
+  .error-box .view-title,
+  .view-wide .view-heading {
     text-align: center;
   }
 
-  .view {
-    padding: 1.5rem 1rem;
+  .error-box {
+    text-align: center;
+  }
+
+  .error-box .actions {
+    justify-content: center;
+  }
+
+  .dex-top {
+    justify-content: center;
+    text-align: center;
+  }
+
+  #fight-form {
+    padding: 1.25rem 1rem 1.5rem;
+  }
+}
+
+/* ---------- Reduced motion: keep the look, drop the movement ---------- */
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+
+  .loading-line::before {
+    left: 0;
+    width: 100%;
   }
 }

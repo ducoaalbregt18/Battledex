@@ -3,7 +3,8 @@
 // clash with these names.
 //
 // - Saved fighters live in localStorage: one key, a JSON array of
-//   { id, label, image }. Stage 5 stores a ~256px WebP/JPEG thumbnail, shrunk in app.js before saving.
+//   { id, label, image, move }. Stage 5 stores a ~480px WebP/JPEG thumbnail, shrunk in app.js before saving.
+//   move is { name, description } and optional: fighters saved before moves existed don't have one.
 // - The most recent fight lives in sessionStorage, not localStorage, so its
 //   big images never use up the BattleDex quota. It is gone when the tab closes.
 
@@ -11,16 +12,48 @@ const BattleDexStorage = (() => {
   const DEX_KEY = 'battledex';
   const RECENT_KEY = 'battleground-recent-fight';
   const IMAGE_DATA_URL = /^data:image\/(png|jpeg|webp);base64,/;
+  const MAX_MOVE_NAME_LENGTH = 24; // same caps as api/fight.js
+  const MAX_MOVE_DESCRIPTION_LENGTH = 80;
+
+  /**
+   * Keep text within max characters. Too long: cut at the last whole word and
+   * add "…" (the result, ellipsis included, is never longer than max). A single
+   * word with no space to cut at is cut at the limit.
+   */
+  function shorten(text, max) {
+    if (text.length <= max) return text;
+    const room = text.slice(0, max - 1); // leave one character for the ellipsis
+    const lastSpace = room.lastIndexOf(' ');
+    const cut = lastSpace > 0 ? room.slice(0, lastSpace) : room;
+    return cut.replace(/[\s,;:.\-–—]+$/, '') + '…';
+  }
+
+  /**
+   * A signature move as { name, description }, or null if it is missing or
+   * malformed. Used on everything that comes from the API or from storage.
+   */
+  function cleanMove(move) {
+    if (!move || typeof move.name !== 'string' || typeof move.description !== 'string') return null;
+    const name = shorten(move.name.trim(), MAX_MOVE_NAME_LENGTH);
+    const description = shorten(move.description.trim(), MAX_MOVE_DESCRIPTION_LENGTH);
+    return name && description ? { name, description } : null;
+  }
 
   /** Read the saved fighters. Anything unreadable or malformed counts as empty. */
   function load() {
     try {
       const list = JSON.parse(localStorage.getItem(DEX_KEY));
       if (!Array.isArray(list)) return [];
-      return list.filter(
-        (f) => f && typeof f.id === 'string' && typeof f.label === 'string' &&
-               typeof f.image === 'string' && IMAGE_DATA_URL.test(f.image)
-      );
+      return list
+        .filter(
+          (f) => f && typeof f.id === 'string' && typeof f.label === 'string' &&
+                 typeof f.image === 'string' && IMAGE_DATA_URL.test(f.image)
+        )
+        .map((f) => {
+          // A malformed move is dropped, the fighter stays.
+          const move = cleanMove(f.move);
+          return move ? { id: f.id, label: f.label, image: f.image, move } : { id: f.id, label: f.label, image: f.image };
+        });
     } catch {
       return [];
     }
@@ -78,5 +111,5 @@ const BattleDexStorage = (() => {
     }
   }
 
-  return { IMAGE_DATA_URL, load, store, clear, newId, saveRecentFight, loadRecentFight, clearRecentFight };
+  return { IMAGE_DATA_URL, cleanMove, load, store, clear, newId, saveRecentFight, loadRecentFight, clearRecentFight };
 })();
