@@ -66,10 +66,26 @@ function render() {
   }
 }
 
+const clearDialog = document.getElementById('clear-dialog');
+const clearDialogText = document.getElementById('clear-dialog-text');
+
+// "Clear all" opens a custom dialog instead of the browser confirm().
 clearButton.addEventListener('click', () => {
   const count = BattleDexStorage.load().length;
   if (count === 0) return;
-  if (!window.confirm(`Send all ${count} saved fighter${count === 1 ? '' : 's'} packing? There's no coming back from this.`)) return;
+  clearDialogText.textContent = `${count} fighter${count === 1 ? '' : 's'} will be removed from the BattleDex. This can't be undone.`;
+  clearDialog.showModal();
+});
+
+document.getElementById('clear-cancel').addEventListener('click', () => clearDialog.close());
+
+// A click on the backdrop lands on the <dialog> itself; clicks inside land on its children.
+clearDialog.addEventListener('click', (event) => {
+  if (event.target === clearDialog) clearDialog.close();
+});
+
+document.getElementById('clear-confirm').addEventListener('click', () => {
+  clearDialog.close();
   statusNote.textContent = BattleDexStorage.clear() ? '' : "The cleanup crew got stuck! Couldn't clear the BattleDex.";
   render();
 });

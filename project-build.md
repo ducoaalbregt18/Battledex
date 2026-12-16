@@ -172,7 +172,7 @@ Stages 0–5 are the working app. Stage 6 is the visual redesign with Claude Des
 - [x] Buttons at the top of the BattleDex page:
   - [x] **Back to recent fight:** a link to `index.html?view=result`, which restores the last fight without a new API call. Hide it when there is no recent fight.
   - [x] **New fight:** a link to `index.html`.
-  - [x] **Clear all:** deletes every saved fighter after a `confirm()`. Hidden when the BattleDex is empty.
+  - [x] **Clear all:** deletes every saved fighter after a custom arcade-style `<dialog>` ("Wipe the BattleDex?", cancel focused first, Esc or a backdrop click cancels). Hidden when the BattleDex is empty.
 - [x] Keep the last fight in **sessionStorage**, not localStorage, so its big images never use the BattleDex quota. `runFight` stores the `fillResult()` inputs after a fight. On load, `index.html?view=result` reads them back, calls `fillResult()` and `showView('result')`, then strips the query string. With no stored fight, the page stays on the form.
 
 **Done when:** saving a fighter survives a page reload (check in DevTools → Application → Local Storage), and you can browse, delete, clear and reload saved fighters on `battledex.html` with the list staying correct. From the BattleDex page, "Back to recent fight" shows the previous result again, and "New fight" shows the form. Opening `battledex.html` in a fresh tab hides "Back to recent fight". Full-size images fill the quota quickly, which is expected until Stage 5.

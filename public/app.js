@@ -29,7 +29,10 @@ function showView(name) {
   // Move focus to the new view's heading so keyboard and screen reader
   // users land on the content that just appeared.
   const heading = document.querySelector(`#view-${name} .view-heading`);
-  if (heading) heading.focus();
+  if (heading) heading.focus({ preventScroll: true });
+
+  // A new view always starts at the top of the page.
+  window.scrollTo(0, 0);
 
   if (name === 'loading') startLoadingMessages();
   else stopLoadingMessages();
