@@ -1,9 +1,8 @@
 // Battleground - frontend logic
-// Stage 1: views and input checks. Stage 3: a fight calls /api/fight and shows
-// the real verdict and the real art. Stage 4: saving fighters to the BattleDex
-// (the BattleDex itself is its own page, battledex.html). Each fighter also
-// gets a signature move from the verdict call, shown on its card.
-// Stage 6: the card and page markup got the arcade redesign (HTML + CSS only).
+// Views and input checks, then runFight(): one call to /api/fight gives the
+// verdict, a signature move per fighter and both images, shown on the result
+// view. Fighters with art can be saved to the BattleDex (its own page,
+// battledex.html); images are shrunk before saving.
 
 const MAX_NAME_LENGTH = 40;
 const PLACEHOLDER_ART = 'img/placeholder.svg';
@@ -184,8 +183,8 @@ async function runFight(fighterA, fighterB) {
     fighterB,
     winner: verdictOk ? verdict.winner : null,
     explanation: verdictOk ? verdict.explanation : null,
-    moveA: verdictOk ? BattleDexStorage.cleanMove(verdict.moveA) : null,
-    moveB: verdictOk ? BattleDexStorage.cleanMove(verdict.moveB) : null,
+    moveA: verdictOk ? verdict.moveA : null, // the server already cleaned the moves
+    moveB: verdictOk ? verdict.moveB : null,
     artA: data.fighterA,
     artB: data.fighterB,
   };
@@ -231,10 +230,9 @@ const shownMoves = { a: null, b: null };
 
 /** Show one fighter's signature move (textContent only), or a fallback line. */
 function setMove(side, move) {
-  const clean = BattleDexStorage.cleanMove(move);
-  shownMoves[side] = clean;
-  document.getElementById(`move-name-${side}`).textContent = clean ? clean.name : 'No move this time';
-  document.getElementById(`move-desc-${side}`).textContent = clean ? clean.description : 'The judge forgot to write one down.';
+  shownMoves[side] = move || null;
+  document.getElementById(`move-name-${side}`).textContent = move ? move.name : 'No move this time';
+  document.getElementById(`move-desc-${side}`).textContent = move ? move.description : 'The judge forgot to write one down.';
 }
 
 /**
@@ -257,10 +255,11 @@ function setArt(side, name, art) {
   img.src = PLACEHOLDER_ART;
   img.alt = `Placeholder art for ${name}`;
 
-  if (art && art.error === 'refused') note.textContent = 'The art police pulled this portrait from the wall';
-  else if (art) note.textContent = 'The artist missed the bell. No portrait this time'; // failed, or an image we can't use
-  else note.textContent = '';
-  note.hidden = note.textContent === '';
+  // No art at all means none was expected, so no note. Otherwise: refused, or failed / unusable image.
+  note.textContent = !art ? ''
+    : art.error === 'refused' ? 'The art police pulled this portrait from the wall'
+    : 'The artist missed the bell. No portrait this time';
+  note.hidden = !art;
   return false;
 }
 

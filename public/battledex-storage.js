@@ -12,30 +12,16 @@ const BattleDexStorage = (() => {
   const DEX_KEY = 'battledex';
   const RECENT_KEY = 'battleground-recent-fight';
   const IMAGE_DATA_URL = /^data:image\/(png|jpeg|webp);base64,/;
-  const MAX_MOVE_NAME_LENGTH = 24; // same caps as api/fight.js
-  const MAX_MOVE_DESCRIPTION_LENGTH = 80;
 
   /**
-   * Keep text within max characters. Too long: cut at the last whole word and
-   * add "…" (the result, ellipsis included, is never longer than max). A single
-   * word with no space to cut at is cut at the limit.
-   */
-  function shorten(text, max) {
-    if (text.length <= max) return text;
-    const room = text.slice(0, max - 1); // leave one character for the ellipsis
-    const lastSpace = room.lastIndexOf(' ');
-    const cut = lastSpace > 0 ? room.slice(0, lastSpace) : room;
-    return cut.replace(/[\s,;:.\-–—]+$/, '') + '…';
-  }
-
-  /**
-   * A signature move as { name, description }, or null if it is missing or
-   * malformed. Used on everything that comes from the API or from storage.
+   * Shape check for a move read from localStorage: { name, description } or
+   * null. Lengths are not checked here: the server already shortens every move
+   * (api/fight.js), and the API response is trusted as-is.
    */
   function cleanMove(move) {
     if (!move || typeof move.name !== 'string' || typeof move.description !== 'string') return null;
-    const name = shorten(move.name.trim(), MAX_MOVE_NAME_LENGTH);
-    const description = shorten(move.description.trim(), MAX_MOVE_DESCRIPTION_LENGTH);
+    const name = move.name.trim();
+    const description = move.description.trim();
     return name && description ? { name, description } : null;
   }
 
@@ -111,5 +97,5 @@ const BattleDexStorage = (() => {
     }
   }
 
-  return { IMAGE_DATA_URL, cleanMove, load, store, clear, newId, saveRecentFight, loadRecentFight, clearRecentFight };
+  return { IMAGE_DATA_URL, load, store, clear, newId, saveRecentFight, loadRecentFight, clearRecentFight };
 })();

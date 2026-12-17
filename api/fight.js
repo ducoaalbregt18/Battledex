@@ -1,6 +1,7 @@
 // Battleground - runs one fight from one browser request.
-// Stage 3 (+ moves): rate limit → input checks → Claude verdict + one OpenAI image per
-// fighter, all three running in parallel and returned as one combined response.
+// Rate limit → input checks → Claude verdict (winner, explanation, one move per
+// fighter) + one OpenAI image per fighter, all running in parallel and returned
+// as one combined response.
 
 import fs from 'node:fs';
 import os from 'node:os';
